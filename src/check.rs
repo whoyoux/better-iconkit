@@ -230,7 +230,9 @@ pub fn check(icon: &Icon, style: &Style, approved: &[(String, Measures)]) -> Res
             |(name, colors): &(&String, &Vec<Color>)| icon.paints.contains(*name) && colors.iter().all(|c| c.contrast(tile) < 2.0);
         let close: Vec<_> = roles.iter().filter(too_close).map(|(name, _)| format!("var(--{name})")).collect();
         let which = if close.is_empty() { String::new() } else { format!(". Too close to the background: {}", close.join(", ")) };
-        found.push(fault(
+        // A dark phone with a bright edge is fine on a dark tile, so only an almost invisible drawing is a fault.
+        let kind = if m.visible < 0.1 { fault } else { |code, message, fix| warning(code, message, fix) };
+        found.push(kind(
             "low-contrast",
             format!("{} of the drawing stands out from the tile{which}", percent(m.visible)),
             "Give the big shapes a paint that is clearly lighter or darker than the tile.",

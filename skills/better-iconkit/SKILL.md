@@ -40,7 +40,8 @@ the rim, a pen halfway through a signature, a wave about to break.
 - Stop there. A whole scene, or a grid of little signs, is too much.
 - The app's name is not the idea. Draw what the app does, not a pun on what it is called.
 - Leave out the worn-out: sparkles, orbs, brains, robots, light bulbs, gears, rockets,
-  shields, connected dots, a letter in a box.
+  shields, connected dots, a letter in a box. A star map may have its stars joined up:
+  when the app is about the thing, it is not worn out.
 - When two ideas are equally clear, take the one with the simpler outline.
 
 Choose three different things for three sketches. Test each by saying it out loud: "It is
@@ -69,7 +70,8 @@ family add shared colours to `colors` in `style.json` under any name, such as
 `"crust": ["#f0c27a", "#cf8f3c"]`, and use `var(--crust)`.
 
 Apps that do not belong together get a folder each: `init some-app …`, then
-`--kit some-app`.
+`--kit some-app`. `preview` and `check` also take files from different folders:
+`better-iconkit preview */icons/*.svg`.
 
 ## 4. Sketch three ideas quickly
 
@@ -131,9 +133,7 @@ the drawing part by part:
 6. **Edges.** Nothing touches by accident. Parts overlap clearly or keep a clear gap.
 
 A finished icon usually has 20 to 40 shapes and around ten gradients, while the outline
-stays as simple as in the sketch. Your own filters need
-`filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"`. For a shape
-that is rotated or moved, put the filter on a `<g>` around it, or this area moves along.
+stays as simple as in the sketch.
 
 Preview it alone to see it large, next to `examples.png`. Would it look out of place among
 those eight? Name at least three things that look cheaper than there, fix them and look
@@ -156,7 +156,6 @@ The empty border around the tile is what macOS expects. For a picture without it
 
 - All icons share one `style.json`. To change them all, change that file. Give one icon
   its own colour in `overrides`. Ask before changing a style that has approved icons.
-- `preview` and `check` also take files, even from different folders.
 - Finish the first three icons, get them approved, then do the rest to match, with the same
   light, thickness and amount of detail. Bring back
   single icons only when you are not sure about them.

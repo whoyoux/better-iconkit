@@ -122,6 +122,8 @@ impl Icon {
             body: String::new(),
             faults: Vec::new(),
         };
+        let widened = Document::parse(text).ok().map(|doc| widen_effects(&doc, text, style.canvas));
+        let text = widened.as_deref().unwrap_or(text);
         // Document types are refused by default, so entities cannot blow up or read files.
         let doc = match Document::parse(text) {
             Ok(doc) => doc,
@@ -149,7 +151,7 @@ impl Icon {
             .and_then(|n| n.text())
             .map(|t| t.trim().to_string())
             .filter(|t| !t.is_empty());
-        inspect(&doc, style, &style.roles_for(name), &mut icon.faults);
+        inspect(&doc, &style.roles_for(name), &mut icon.faults);
         for part in root.children() {
             let into = if SHARED.contains(&part.tag_name().name()) {
                 &mut icon.shared
@@ -192,19 +194,17 @@ impl Icon {
             gradient(&mut out, &format!("kit-{name}"), colors, [1.0, 1.0]);
             gradient(&mut out, &format!("kit-{name}-fade"), colors, [0.5, 0.04]);
         }
+        let area = effect_area(c);
         if let Some(s) = style.shadow {
             let _ = write!(
                 out,
-                "<filter id=\"kit.shadow\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"{c}\" height=\"{c}\"><feDropShadow dx=\"0\" dy=\"{}\" stdDeviation=\"{}\" flood-color=\"#000\" flood-opacity=\"{}\"/></filter>",
+                "<filter id=\"kit.shadow\" {area}><feDropShadow dx=\"0\" dy=\"{}\" stdDeviation=\"{}\" flood-color=\"#000\" flood-opacity=\"{}\"/></filter>",
                 s.y, s.blur, s.opacity
             );
         }
         for (name, filter) in [("bevel", BEVEL), ("inset", INSET)] {
             if self.paints.contains(name) {
-                let _ = write!(
-                    out,
-                    "<filter id=\"kit.{name}\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"{c}\" height=\"{c}\" color-interpolation-filters=\"sRGB\">{filter}</filter>"
-                );
+                let _ = write!(out, "<filter id=\"kit.{name}\" {area} color-interpolation-filters=\"sRGB\">{filter}</filter>");
             }
         }
         out.push_str("</defs>");
@@ -258,6 +258,30 @@ impl Icon {
     pub fn can_render(&self) -> bool {
         !self.faults.iter().any(|f| matches!(f.code, "broken-svg" | "unsafe"))
     }
+}
+
+/// Room for an effect on every side of the canvas, because a moved group moves this area along with it.
+fn effect_area(canvas: f32) -> String {
+    format!("filterUnits=\"userSpaceOnUse\" x=\"-{canvas}\" y=\"-{canvas}\" width=\"{0}\" height=\"{0}\"", canvas * 3.0)
+}
+
+/// Gives every filter in a drawing enough room, so that no shadow is cut off.
+fn widen_effects(doc: &Document, text: &str, canvas: f32) -> String {
+    let mut out = text.to_string();
+    let filters: Vec<_> = doc.descendants().filter(|n| n.tag_name().name() == "filter").collect();
+    for filter in filters.iter().rev() {
+        let mut old: Vec<_> =
+            filter.attributes().filter(|a| matches!(a.name(), "filterUnits" | "x" | "y" | "width" | "height")).map(|a| a.range()).collect();
+        old.sort_by_key(|r| std::cmp::Reverse(r.start));
+        for range in old {
+            out.replace_range(range, "");
+        }
+        let start = filter.range().start;
+        if let Some(name) = text[start..].find("filter") {
+            out.insert_str(start + name + "filter".len(), &format!(" {}", effect_area(canvas)));
+        }
+    }
+    out
 }
 
 /// Renders an SVG that this program put together. Nothing outside the text is ever read.
@@ -324,7 +348,7 @@ fn reference<'a>(value: &'a str, open: &str) -> Option<&'a str> {
     value.trim().strip_prefix(open)?.strip_suffix(')')
 }
 
-fn inspect(doc: &Document, style: &Style, roles: &Roles, faults: &mut Vec<Finding>) {
+fn inspect(doc: &Document, roles: &Roles, faults: &mut Vec<Finding>) {
     let ids: HashSet<&str> = doc.descendants().filter_map(|n| n.attribute("id")).collect();
     let names = || {
         let mut all: Vec<_> = roles.keys().map(|k| format!("var(--{k})")).collect();
@@ -351,13 +375,6 @@ fn inspect(doc: &Document, style: &Style, roles: &Roles, faults: &mut Vec<Findin
         }
         if node.parent_element().is_some() && tag == "svg" {
             report(fault("unsafe", "<svg> inside another <svg> is not allowed", "Use <g>."));
-        }
-        if tag == "filter" && node.attribute("filterUnits") != Some("userSpaceOnUse") {
-            report(fault(
-                "cut-effect",
-                "A filter without its own area is cut off around the shape",
-                format!("Add filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"{0}\" height=\"{0}\".", style.canvas),
-            ));
         }
         if node.attribute("id") == Some(BACKDROP) && (tag != "g" || node.parent_element() != Some(doc.root_element())) {
             report(fault("lost-backdrop", "The backdrop is in the wrong place", "Put <g id=\"backdrop\"> directly inside <svg>."));

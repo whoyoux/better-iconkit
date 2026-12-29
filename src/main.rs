@@ -191,6 +191,7 @@ fn show(kit: &Kit) -> Result<bool> {
     let free = edge + c * s.tile.size * 0.1;
     println!("Style: {} ({})", s.name, if s.kind == Kind::Object { "object" } else { "sign" });
     println!("Look: {}", s.look);
+    println!("Light on the tile: glow {}, rim {}. Change it in style.json, from 0 to 1.", s.tile.glow, s.tile.rim);
     println!(
         "Drawing area: {c} x {c}. The tile goes from {edge:.0} to {:.0}. Keep the drawing between {free:.0} and {:.0}.",
         c - edge,
@@ -214,8 +215,8 @@ fn show(kit: &Kit) -> Result<bool> {
     println!("  filter=\"var(--inset)\" makes it look cut into what is below.");
     println!("  <g id=\"backdrop\"> directly inside <svg> holds what covers the background, such as a cloth or a board.");
     println!("  clip-path=\"var(--tile)\" lets a shape run off the edge.");
-    if s.gap > 0.0 {
-        println!("  Where one shape covers another, cut a gap of {} with a mask, or use the shadow.", s.gap);
+    if s.kind == Kind::Sign && s.gap > 0.0 {
+        println!("  Where one shape covers another, cut a gap of {} with a mask.", s.gap);
     }
     println!(
         "\nEmpty drawing\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {c} {c}\">\n  <title>The one thing it shows</title>\n  <path d=\"…\" fill=\"var(--main)\"/>\n</svg>\n"

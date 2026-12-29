@@ -190,15 +190,13 @@ impl Style {
                 if first.lab().l < 0.5 {
                     0.12
                 } else {
-                    0.3
+                    0.2
                 }
             }
             _ => 0.0,
         };
         let look = match kind {
-            Kind::Object => {
-                "One familiar thing, seen from the front. Light comes from above. Big solid shapes in the main colour, the accent on one part that matters."
-            }
+            Kind::Object => "One familiar thing with light, thickness and a few true details. Light comes from above, slightly left.",
             Kind::Sign => "One flat sign with an unusual shape that would not fit another app. No shadows, no small details.",
         };
         Style {
