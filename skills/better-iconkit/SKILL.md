@@ -47,6 +47,11 @@ the rim, a pen halfway through a signature, a wave about to break.
 Choose three different things for three sketches. Test each by saying it out loud: "It is
 a ___, because the app ___." If you need a second sentence, choose another.
 
+Then ask: would it fit any other app of this kind just as well? Popcorn fits every cinema
+app, three people on a sofa in front of a screen fit the one that picks a film for the
+family. A bike fits every bike app, a bike with its route and a pin fits the one that
+records rides. If it fits them all, change the thing or add the helper.
+
 ## 3. Choose the style
 
 - **object**: a familiar thing with light and material. The normal choice.
@@ -81,7 +86,8 @@ Save them as `icon-kit/sketches/<app>-a.svg`, `-b`, `-c`, with what each shows i
 - **Outline first.** The solid black shape alone should tell what it is.
 - **True proportions.** Write down width to height, and where the parts begin and end,
   before any coordinates.
-- **Big.** The thing fills 60% to 80% of the tile in its longer direction.
+- **Big.** The thing fills 60% to 80% of the tile in its longer direction. Hands, animals
+  and people may run off the lower edge, which is better than ending in the air.
 - **Alive.** A tilt of 5 to 30 degrees suits things that lie flat or move: paper, books,
   cards, cars, shoes. Things that stand, stand straight. All parts share one view.
 - **Smooth curves.** The two handles at a point lie on one line.
