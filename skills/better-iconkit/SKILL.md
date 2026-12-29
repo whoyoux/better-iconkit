@@ -84,7 +84,7 @@ Save them as `icon-kit/sketches/<app>-a.svg`, `-b`, `-c`, with what each shows i
   cards, cars, shoes. Things that stand, stand straight. All parts share one view.
 - **Smooth curves.** The two handles at a point lie on one line.
 - **Letters and digits** are drawn as shapes, `<text>` is refused. Use them only when the
-  app is about them, like a number lock or a translator.
+  real thing has them, like a ruler or a number lock, or when the app is about them.
 
 A sign starts with a simple shape and changes one thing about it: a cut, a fold, a shared
 edge. Never copy or bend an existing company's mark.
@@ -122,12 +122,14 @@ the drawing part by part:
    wipers, a hinge, a stitched line, a folded corner, a reflection on glass. Thin is fine
    here. They reward a second look and may vanish at 16 px.
 5. **Background.** Put a cloth, a board or a road in `<g id="backdrop">`. It stays behind
-   the light of the tile. The background light itself is `tile.glow`, from 0 to 1.
+   the light of the tile. An icon can also be all backdrop, such as piano keys from edge to
+   edge. The background light itself is `tile.glow`, from 0 to 1.
 6. **Edges.** Nothing touches by accident. Parts overlap clearly or keep a clear gap.
 
 A finished icon usually has 20 to 40 shapes and around ten gradients, while the outline
 stays as simple as in the sketch. Your own filters need
-`filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"`.
+`filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"`. For a shape
+that is rotated or moved, put the filter on a `<g>` around it, or this area moves along.
 
 Preview it alone to see it large, next to `examples.png`. Would it look out of place among
 those eight? Name at least three things that look cheaper than there, fix them and look

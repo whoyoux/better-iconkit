@@ -180,16 +180,22 @@ pub fn detailed(icons: &[Item], approved: &[Item]) -> Result<Pixmap> {
     Ok(page.done())
 }
 
-/// Many icons at once, small, to spot the ones that do not belong.
+/// Many icons at once, to spot the ones that do not belong. The more there are, the smaller they get.
 pub fn overview(icons: &[Item]) -> Result<Pixmap> {
-    let columns = if icons.len() <= 24 { 6 } else { 10 }.min(icons.len()).max(1);
+    let (columns, size) = match icons.len() {
+        0..=12 => (4, 288),
+        13..=24 => (6, 160),
+        _ => (10, 96),
+    };
+    let columns = columns.min(icons.len()).max(1);
     let rows = icons.len().div_ceil(columns);
-    let mut page = Page::new(EDGE + columns as i32 * 148, EDGE + rows as i32 * 150)?;
+    let (wide, high) = (size + 52, size + 54);
+    let mut page = Page::new(EDGE + columns as i32 * wide, EDGE + rows as i32 * high)?;
     for (i, (icon, style)) in icons.iter().enumerate() {
-        let (x, y) = (EDGE + (i % columns) as i32 * 148, EDGE + (i / columns) as i32 * 150);
-        page.put(&icon.render(style, Scene::FULL, 96)?, x, y);
-        page.put(&icon.render(style, Scene::FULL, 32)?, x + 98, y + 60);
-        page.text(x + 4, y + 114, 12, TEXT, &format!("{} {}", letter(i), clip(&icon.name, 17)));
+        let (x, y) = (EDGE + (i % columns) as i32 * wide, EDGE + (i / columns) as i32 * high);
+        page.put(&icon.render(style, Scene::FULL, size as u32)?, x, y);
+        page.put(&icon.render(style, Scene::FULL, 32)?, x + size + 2, y + size - 36);
+        page.text(x + 4, y + size + 18, 12, TEXT, &format!("{} {}", letter(i), clip(&icon.name, 17)));
     }
     Ok(page.done())
 }

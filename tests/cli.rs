@@ -170,6 +170,24 @@ fn a_new_colour_is_noticed_only_in_a_family() {
 }
 
 #[test]
+fn an_icon_is_not_compared_with_itself() {
+    let folder = fresh("alone", "object", "#3d4046");
+    let green = sketch(&folder, "green", &BOX.replace("var(--main)", "#22cc66"));
+    assert_eq!(kit(&["approve", &green, "--as", "green"]).code, 0);
+    assert!(!kit(&["check", folder.join("icons/green.svg").to_str().unwrap()]).text.contains("#22cc66"));
+}
+
+#[test]
+fn equally_bright_colours_and_full_backgrounds_are_fine() {
+    let folder = fresh("bright", "object", "#1fb5c4");
+    let coral = sketch(&folder, "coral", &BOX.replace("var(--main)", "#f0705a"));
+    assert!(!kit(&["check", &coral]).text.contains("stands out"));
+    let keys = sketch(&folder, "keys", "<title>Keys</title><g id=\"backdrop\"><rect width=\"1024\" height=\"1024\" fill=\"#fff\"/></g>");
+    let run = kit(&["check", &keys]);
+    assert_eq!(run.code, 0, "{}", run.text);
+}
+
+#[test]
 fn entities_are_refused() {
     let folder = fresh("entities", "sign", "#ffffff");
     let path = folder.join("sketches/bomb.svg");
