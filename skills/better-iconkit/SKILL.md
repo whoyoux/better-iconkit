@@ -9,8 +9,9 @@ You draw the icon as SVG. The `better-iconkit` program adds a finished style aro
 drawing, shows it at real sizes and lists what is wrong. It cannot draw or judge beauty.
 That part is yours, so look at every picture it makes.
 
-Your first idea and your first drawing are the ones everybody gets. Plan for both to be
-replaced.
+Before anything else, open [examples.png](examples.png). That is the bar: one big thing,
+known at a glance, few shapes, clean edges, soft light. Take the level from it, not the
+subjects or the colours.
 
 ## 1. Know the app
 
@@ -19,79 +20,77 @@ want to ___." Note colours the app already uses. Ask the user only if none of th
 you what the app does.
 
 Run `better-iconkit show`. If a style exists, use it as it is, open the picture of the
-approved icons, and skip step 2.
+approved icons, and skip step 3.
 
-## 2. Choose the style
+## 2. Find the thing
 
-Pick the kind:
+Pick **one real thing** that people see or hold when they do what the app is for. Show it
+as it is in the world, at the moment that matters to this app: dough that has risen over
+the rim, a pen halfway through a signature, a wave about to break.
 
-- **object**: a familiar thing with light and material. Best for tools and new apps,
-  because it says what the app does.
+- **Never build one thing out of another.** No bird with a leaf for a wing, no sun that is
+  a clock, no page that ends in a pen nib, no phone wearing a mask. It feels clever while
+  drawing and looks wrong to everyone else. If you could not photograph it, drop it.
+- Two things are fine only when they touch in real life, like a pen and paper. One of
+  them is clearly the main one.
+- The app's name is not the idea. Draw what the app does, not a pun on what it is called.
+- Leave out the worn-out: sparkles, orbs, brains, robots, light bulbs, gears, rockets,
+  shields, connected dots, a letter in a box.
+- When two ideas are equally clear, take the one with the simpler outline.
+
+Choose three different things for three sketches. Test each by saying it out loud: "It is
+a ___, because the app ___." If you need a second sentence, choose another.
+
+## 3. Choose the style
+
+- **object**: a familiar thing with light and material. The normal choice.
 - **sign**: a flat mark. Only when you have a shape that is unusual on its own. A common
   symbol drawn flat is what makes an icon look cheap.
 
-Pick the colours from the app's world, not from habit: a baking app has crust and flour,
-a diving app has deep water. Violet to blue gradients, and orange on near-black, need a
-reason. The accent must stand out from the background at a glance.
+Colours should be clear and alive, never dusty or brownish. Take the background from the
+app's world and give it a strong, clean colour, or go dark or white and let the thing
+carry the colour. The thing must stand out from it at a glance.
 
 ```
-better-iconkit init --kind object --tile "#0f5b4a" --accent "#ffd166"
+better-iconkit init --kind object --tile "#0b8f6a" --accent "#ffd23f"
 ```
 
-This makes `icon-kit/` and prints the paints and an empty drawing. Give one colour to get
-a soft gradient, or two joined by a comma to set top and bottom: `--tile "#1a7a64,#0b4438"`.
+Two colours joined by a comma set top and bottom: `--tile "#12b886,#087f5b"`. The command
+makes `icon-kit/` and prints the paints and an empty drawing.
 
-The paints it makes are only a start. An object often needs its real colours: crust,
-leaf, brass. Add them to `colors` in `style.json` under any name, such as
-`"crust": ["#e9b872", "#c98a3e"]`, and use `var(--crust)`. Aim for one main colour, one
-accent and at most two more.
+Real things have their own colours. Add them to `colors` in `style.json` under any name,
+such as `"crust": ["#f0c27a", "#cf8f3c"]`, and use `var(--crust)`. Aim for one main
+colour, one accent and at most two more.
 
 Apps that do not belong together get a folder each: `init some-app …`, then
 `--kit some-app`.
 
-## 3. Find three ideas
+The soft light on the background is `tile.glow` in `style.json`, from 0 (none) to 1.
 
-Write down eight things people see, hold or do in the moment they need the app. Then
-cross out:
+## 4. Draw it big and simple
 
-- the worn-out: sparkles, orbs, swirls, brains, robots, light bulbs, gears, rockets,
-  shields, connected dots, a letter in a box
-- whatever would fit ten other apps just as well
-- whatever needs an explanation
+Save the three as `icon-kit/sketches/<app>-a.svg`, `-b`, `-c`, with what it shows in
+`<title>`.
 
-Improve the rest with a twist that belongs to this app only: a folder with a prompt on
-it, a drink can for an app that keeps a computer awake. One thing, one twist, no scene.
+- **Outline first.** The solid black shape alone should tell what it is.
+- **True proportions.** Write down width to height, and where the parts begin and end,
+  before any coordinates.
+- **Big.** The thing fills 60% to 75% of the tile in its longer direction. Small and
+  careful always loses to big and bold.
+- **Two to five main shapes.** Then at most two small details. Stop there.
+- **One view for all parts.** From the front is safest. A slight tilt adds life to flat
+  things such as paper, cards and pens.
+- **Smooth curves.** The two handles at a point lie on one line. Outer corners share one
+  radius, about 40 to 64.
+- **Volume.** Light comes from above. Give each big shape a lighter top or left side and a
+  darker underside, with `#fff` and `#000` at low `fill-opacity` or your own gradients of
+  those and `var(--name-flat)`. Round things get a radial one. Thick things show an edge.
+  Clips and masks are fine, blur is not.
+- **Depth.** `filter="var(--shadow)"` on what lies in front, or a gap cut with a mask.
+- Parts that carry the idea are at least 48 thick, with gaps of at least 28.
 
-Keep three that show **different things**, not three versions of one. For each, write
-what it could be mistaken for, and plan the detail that prevents it.
-
-## 4. Draw
-
-Save each as `icon-kit/sketches/<app>-a.svg`, `-b`, `-c`, with the idea in `<title>`.
-
-- Decide the outline first. If the solid black shape does not tell what it is, no detail
-  will save it.
-- Use the true proportions of the thing. Recall its width to height, and where its
-  parts begin and end, as numbers, before writing coordinates.
-- Build it from two to five big solid shapes. Fill 20% to 45% of the tile.
-- Keep one view for all parts. Straight from the front is safest. Something round gets
-  an ellipse on top and the same curve at the bottom.
-- Join curves smoothly: the two handles at a point lie on one line. Give all outer
-  corners the same radius, about 40 to 64, and inner corners a smaller one.
-- Parts that carry the idea are at least 48 thick, with gaps of at least 28. Finer
-  details are fine if the icon still works when they vanish at 32 px.
-- Accent on one part, the one that carries the twist.
-- Where shapes overlap, use the shadow or cut a gap with a mask. Do both nowhere.
-- Shade with `#fff` and `#000` at low `fill-opacity`, with your own gradients of those
-  and `var(--name-flat)`, or with a slightly darker shape on one side. Clips and masks
-  are fine. Blur is not.
-- One small detail is craft. Three are clutter.
-
-For a sign, start with a simple shape and change one thing about it: cut it, fold it,
-let two forms share an edge, or let the empty space form the second meaning. Use one
-kind of corner everywhere.
-
-Never copy or bend an existing company's mark.
+A sign starts with a simple shape and changes one thing about it: a cut, a fold, a shared
+edge. Never copy or bend an existing company's mark.
 
 ## 5. Look, name the faults, draw again
 
@@ -100,21 +99,19 @@ better-iconkit preview
 better-iconkit check
 ```
 
-Open `icon-kit/preview.png` and look at it. Preview one sketch alone to see it large:
-clumsy joints and shadows only show at that size. Then answer in writing for every sketch:
+Open `icon-kit/preview.png`. Preview one sketch alone to see it large: clumsy joints and
+shadows only show at that size. Put it next to `examples.png` in your mind and answer for
+every sketch:
 
-1. What is it at first glance? What else could it be?
-2. What is wrong next to the real thing: too wide, too short, a part in the wrong place?
-3. Which corner, joint or gap looks clumsy?
-4. Is it still clear at 16 px and as an outline?
-5. Would it fit another app just as well?
+1. What does a stranger see in one second? What else could it be?
+2. Is anything there that does not exist in real life?
+3. What is off next to the real thing: too wide, too short, a part in the wrong place?
+4. Which corner, joint or gap looks clumsy?
+5. What could go? Remove it and see if anything is missed.
+6. Is it clear at 16 px? Are the colours alive?
 
-If you can start a second agent, show it only the picture from `render`, without the
-name of the app, and ask what it sees. Believe the answer.
-
-"It looks good" is not an answer. Find at least two faults in each sketch, fix them and
-look again. Do this at least twice. If a sketch is still weak after four rounds, the
-idea is weak: replace it.
+Find at least two faults in each, fix them and look again, at least twice. If a sketch is
+still weak after four rounds, the idea is weak: replace it.
 
 `FIX` lines from `check` must be gone. For a `THINK` line, change the drawing or have a
 reason you can tell the user.

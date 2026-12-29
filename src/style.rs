@@ -57,6 +57,9 @@ pub struct Tile {
     /// Strength of the light on the top edge, from 0 to 1.
     #[serde(default)]
     pub rim: f32,
+    /// Strength of the soft light falling on the tile from above, from 0 to 1.
+    #[serde(default)]
+    pub glow: f32,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -129,6 +132,7 @@ impl Style {
         }
         share("tile.size", self.tile.size)?;
         share("tile.rim", self.tile.rim)?;
+        share("tile.glow", self.tile.glow)?;
         if self.tile.size < 0.3 {
             bail!("tile.size must be at least 0.3");
         }
@@ -159,7 +163,7 @@ impl Style {
             (Kind::Object, [one]) => vec![one.lighter(up), one.lighter(-down)],
             _ => c.to_vec(),
         };
-        let fill = spread(tile, if light_tile { 0.02 } else { 0.05 }, if light_tile { 0.05 } else { 0.09 });
+        let fill = spread(tile, if light_tile { 0.02 } else { 0.05 }, if light_tile { 0.05 } else { 0.1 });
         // Something behind the main shape: between the tile and the main colour.
         let behind = first.mix(if light_tile { black } else { white }, if light_tile { 0.3 } else { 0.5 });
         let mut colors = Roles::new();
@@ -180,6 +184,17 @@ impl Style {
             }
         }
         colors.insert("accent".into(), spread(accent, 0.05, 0.06));
+        // The same light looks stronger on a dark tile.
+        let glow = match (kind, light_tile) {
+            (Kind::Object, false) => {
+                if first.lab().l < 0.5 {
+                    0.12
+                } else {
+                    0.3
+                }
+            }
+            _ => 0.0,
+        };
         let look = match kind {
             Kind::Object => {
                 "One familiar thing, seen from the front. Light comes from above. Big solid shapes in the main colour, the accent on one part that matters."
@@ -191,7 +206,7 @@ impl Style {
             kind,
             look: look.into(),
             canvas: canvas(),
-            tile: Tile { size: 0.805, fill, rim: if kind == Kind::Object && !light_tile { 0.22 } else { 0.0 } },
+            tile: Tile { size: 0.805, fill, rim: if kind == Kind::Object && !light_tile { 0.22 } else { 0.0 }, glow },
             colors,
             shadow: (kind == Kind::Object).then_some(Shadow { y: 14.0, blur: 16.0, opacity: if light_tile { 0.25 } else { 0.45 } }),
             gap: 30.0,

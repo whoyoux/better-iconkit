@@ -95,6 +95,19 @@ fn bad_drawings_are_caught() {
 }
 
 #[test]
+fn the_tile_light_is_only_in_the_normal_theme() {
+    let folder = fresh("glow", "object", "#12b886");
+    let path = sketch(&folder, "dot", "<title>Dot</title><circle cx=\"512\" cy=\"512\" r=\"250\" fill=\"var(--main)\"/>");
+    for (theme, lit) in [("default", true), ("dark", false)] {
+        let out = folder.join(format!("{theme}.svg"));
+        let run = kit(&["render", &path, "--theme", theme, "--out", out.to_str().unwrap()]);
+        assert_eq!(run.code, 0, "{}", run.text);
+        let svg = std::fs::read_to_string(&out).unwrap();
+        assert_eq!(svg.contains("kit.glow"), lit, "{theme}");
+    }
+}
+
+#[test]
 fn entities_are_refused() {
     let folder = fresh("entities", "sign", "#ffffff");
     let path = folder.join("sketches/bomb.svg");

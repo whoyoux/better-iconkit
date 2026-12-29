@@ -154,6 +154,13 @@ impl Icon {
         out.push_str("</defs>");
         if scene.tile {
             let _ = write!(out, "{outline} fill=\"{}\"/>", paint("kit.tile-fill", &tile));
+            if style.tile.glow > 0.0 && scene.theme == Theme::Default {
+                let _ = write!(
+                    out,
+                    "<radialGradient id=\"kit.glow\" cx=\"0.42\" cy=\"0.05\" r=\"0.85\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\"{}\"/><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"/></radialGradient>{outline} fill=\"url(#kit.glow)\"/>",
+                    style.tile.glow
+                );
+            }
         }
         if scene.drawing {
             let shadow = scene.shadow && style.shadow.is_some();

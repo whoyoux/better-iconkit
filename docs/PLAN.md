@@ -18,7 +18,7 @@ test, fix the rules before going on.
 ## How it works for the user
 
 1. The user asks an agent for an icon, for one app or for fifty.
-2. The agent names the idea in a few words and what it could be mistaken for.
+2. The agent names one real thing to show and what it could be mistaken for.
 3. It draws three sketches with different ideas, not three versions of one.
 4. The tool puts them on one sheet: large, 32 px, 16 px, as a black silhouette, and
    in the dark and tinted themes.
@@ -67,7 +67,7 @@ app just as well?
 
 - [x] 2.1 Skill with the steps above and the list of cliches
 - [x] 2.2 `approve` saves the picked icon as a reference
-- [ ] 2.3 Blind test: 10 icons, drawn by the same model with and without the tool. The
+- [ ] 2.3 Blind test ([results so far](BLIND-TESTS.md)): 10 icons, drawn by the same model with and without the tool. The
       owner picks the better one of each pair. Goal: at least 8 of 10
 
 ## 3. App export
