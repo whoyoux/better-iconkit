@@ -44,10 +44,11 @@ kind, **line**, comes with the website icons.
 
 ## What gets checked
 
-**Faults** must be fixed: broken SVG, scripts, links to other files, live text, colours
-outside the style, drawing cut off at the edge, too little contrast.
+**Faults** must be fixed: broken SVG, scripts, links to other files, live text, a
+drawing cut off at the edge, too little contrast.
 
-**Warnings** need a reason: more than 5 main colours, a drawing that covers under 12%
+**Warnings** need a reason: more than 8 main colours, in a family colours that the other
+icons do not have, a drawing that covers under 12%
 of the canvas, detail lost at 16 px, a known cliche.
 
 **Questions** for the agent, best answered by a second agent that does not know the

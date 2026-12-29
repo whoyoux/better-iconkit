@@ -250,6 +250,11 @@ impl Icon {
         render_svg(&self.svg(style, scene), width).with_context(|| format!("Cannot draw {}", self.name))
     }
 
+    /// Whether the picture is drawn on the background itself.
+    pub fn fills_the_tile(&self) -> bool {
+        !self.backdrop.is_empty()
+    }
+
     pub fn can_render(&self) -> bool {
         !self.faults.iter().any(|f| matches!(f.code, "broken-svg" | "unsafe"))
     }

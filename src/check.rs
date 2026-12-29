@@ -119,7 +119,9 @@ pub fn measure(icon: &Icon, style: &Style) -> Result<Measures> {
             solid += 1.0;
             let (x, y) = (i % n, i / n);
             (left, right, top, bottom) = (left.min(x), right.max(x), top.min(y), bottom.max(y));
-            if inside > 0.99 && color_at(&full, i).contrast(color_at(&tile, i)) >= 2.0 {
+            // Coral on turquoise is as bright as its background and still stands out.
+            let (over, under) = (color_at(&full, i), color_at(&tile, i));
+            if inside > 0.99 && (over.contrast(under) >= 2.0 || hue_distance(over.lab(), under.lab()) > 0.15) {
                 stands_out += 1.0;
             }
         }
@@ -206,6 +208,10 @@ pub fn check(icon: &Icon, style: &Style, approved: &[(String, Measures)]) -> Res
         return Ok((found, None));
     }
     let m = measure(icon, style)?;
+    if m.cover < 0.005 && icon.fills_the_tile() {
+        // A keyboard or a camera front that is the background itself.
+        return Ok((found, Some(m)));
+    }
     if m.cover < 0.005 {
         found.push(fault("empty", "Nothing is drawn", "Draw the idea with colours of the style."));
         return Ok((found, Some(m)));
@@ -254,11 +260,11 @@ pub fn check(icon: &Icon, style: &Style, approved: &[(String, Measures)]) -> Res
             "Make it bigger or use solid shapes in place of lines. Aim for 20% to 45%.",
         ));
     }
-    if m.colors > 6 {
+    if m.colors > 8 {
         found.push(warning(
             "many-colours",
             format!("{} main colours", m.colors),
-            "Good icons mostly have 2 to 4. Give the accent to one part only.",
+            "Good icons mostly have two to four hues, each in several shades.",
         ));
     }
     let known: Vec<Lab> = style.roles_for(&icon.name).values().flatten().chain(&style.tile.fill).map(|c| c.lab()).collect();
@@ -271,7 +277,7 @@ pub fn check(icon: &Icon, style: &Style, approved: &[(String, Measures)]) -> Res
         }
     }
     // One icon alone may use any colours. In a family they set it apart.
-    if !approved.is_empty() && !strangers.is_empty() {
+    if approved.iter().any(|(name, _)| *name != icon.name) && !strangers.is_empty() {
         let names: Vec<_> = strangers.iter().take(4).map(Color::to_string).collect();
         found.push(warning(
             "new-colours",

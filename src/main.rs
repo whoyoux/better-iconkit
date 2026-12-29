@@ -196,7 +196,7 @@ fn show(kit: &Kit) -> Result<bool> {
         c - edge,
         c - free
     );
-    println!("\nThe program adds the tile, its edge light and the shadow. Do not draw them.\n\nPaints");
+    println!("\nThe program adds the tile and the light on it, so do not draw those. A shadow is only where you ask for it.\n\nPaints");
     for (name, colors) in &s.colors {
         let text: Vec<_> = colors.iter().map(Color::to_string).collect();
         println!("  var(--{name})  {}", text.join(" to "));
