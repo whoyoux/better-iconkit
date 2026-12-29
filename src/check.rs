@@ -80,6 +80,9 @@ pub struct Measures {
     pub margin: f32,
     #[serde(skip)]
     pub shape: Vec<bool>,
+    /// The icon at 32 pixels, to compare it with others.
+    #[serde(skip)]
+    look: Vec<Lab>,
 }
 
 fn color_at(p: &Pixmap, i: usize) -> Color {
@@ -133,6 +136,8 @@ pub fn measure(icon: &Icon, style: &Style) -> Result<Measures> {
     let small_lights: Vec<f32> = (0..256).filter(|&i| alpha(&small, i) > 0.99).map(|i| color_at(&small, i).lab().l).collect();
     m.small = spread(&small_lights) / spread(&lights).max(0.001);
     m.shape = shape(&drawing);
+    let tiny = icon.render(style, Scene::FULL, 32)?;
+    m.look = (0..32 * 32).map(|i| color_at(&tiny, i).lab()).collect();
     Ok(m)
 }
 
@@ -173,15 +178,22 @@ fn shape(drawing: &Pixmap) -> Vec<bool> {
         .collect()
 }
 
+/// Whether two icons could be mixed up: nearly the same outline, and nearly the same picture inside it.
+pub fn alike(a: &Measures, b: &Measures) -> bool {
+    let apart = a.look.iter().zip(&b.look).map(|(p, q)| p.distance(*q)).sum::<f32>() / a.look.len().max(1) as f32;
+    // Exactly the same picture is the same icon, such as a sketch and its approved copy.
+    outline(a, b) > 0.75 && apart < 0.06 && apart > 0.0
+}
+
 /// 1 for the same outline, 0 for outlines with nothing in common.
-pub fn likeness(a: &Measures, b: &Measures) -> f32 {
+fn outline(a: &Measures, b: &Measures) -> f32 {
     let both = a.shape.iter().zip(&b.shape).filter(|(x, y)| **x && **y).count();
     let any = a.shape.iter().zip(&b.shape).filter(|(x, y)| **x || **y).count();
     if any == 0 { 0.0 } else { both as f32 / any as f32 }
 }
 
 fn percent(v: f32) -> String {
-    format!("{:.0}%", v * 100.0)
+    if v > 0.0 && v < 0.01 { "Less than 1%".into() } else { format!("{:.0}%", v * 100.0) }
 }
 
 /// Everything there is to say about one icon. `approved` are the other finished icons in this style.
@@ -203,10 +215,16 @@ pub fn check(icon: &Icon, style: &Style, approved: &[(String, Measures)]) -> Res
         ));
     }
     if m.visible < 0.35 {
+        let roles = style.roles_for(&icon.name);
+        let tile = style.tile.fill[0].mix(style.tile.fill[style.tile.fill.len() - 1], 0.5);
+        let too_close =
+            |(name, colors): &(&String, &Vec<Color>)| icon.paints.contains(*name) && colors.iter().all(|c| c.contrast(tile) < 2.0);
+        let close: Vec<_> = roles.iter().filter(too_close).map(|(name, _)| format!("var(--{name})")).collect();
+        let which = if close.is_empty() { String::new() } else { format!(". Too close to the background: {}", close.join(", ")) };
         found.push(fault(
             "low-contrast",
-            format!("Only {} of the drawing stands out from the tile", percent(m.visible)),
-            "Use the main colour for the big shapes and keep the back colour for what is behind them.",
+            format!("{} of the drawing stands out from the tile{which}", percent(m.visible)),
+            "Give the big shapes a paint that is clearly lighter or darker than the tile.",
         ));
     }
     match &icon.title {
@@ -224,13 +242,6 @@ pub fn check(icon: &Icon, style: &Style, approved: &[(String, Measures)]) -> Res
                     "Pick a thing people see or hold when they do what the app is for.",
                 ));
             }
-            if words.iter().filter(|w| !w.is_empty()).count() > 6 {
-                found.push(warning(
-                    "many-ideas",
-                    format!("\"{title}\" sounds like more than one idea"),
-                    "Keep one thing and drop the rest.",
-                ));
-            }
         }
     }
     if m.cover < 0.12 {
@@ -240,7 +251,7 @@ pub fn check(icon: &Icon, style: &Style, approved: &[(String, Measures)]) -> Res
             "Make it bigger or use solid shapes in place of lines. Aim for 20% to 45%.",
         ));
     }
-    if m.colors > 5 {
+    if m.colors > 6 {
         found.push(warning(
             "many-colours",
             format!("{} main colours", m.colors),
@@ -275,11 +286,10 @@ pub fn check(icon: &Icon, style: &Style, approved: &[(String, Measures)]) -> Res
     }
     let others: Vec<_> = approved.iter().filter(|(name, _)| *name != icon.name).collect();
     for (name, other) in &others {
-        let same = likeness(&m, other);
-        if same > 0.8 {
+        if alike(&m, other) {
             found.push(warning(
                 "looks-like",
-                format!("The outline is {} the same as {name}", percent(same)),
+                format!("It looks almost the same as {name}"),
                 "Change the shape, so the two are not mixed up.",
             ));
         }

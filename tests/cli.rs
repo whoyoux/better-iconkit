@@ -109,10 +109,10 @@ fn preview_draws_a_sheet_and_notices_repeated_ideas() {
     for (kind, tile) in [("object", "#0a7d5a"), ("object", "#f4f5f7"), ("sign", "#ffffff"), ("sign", "#e0222c,#a80f1c")] {
         let folder = fresh(&format!("preview-{kind}-{}", &tile[1..4]), kind, tile);
         sketch(&folder, "a", BOX);
-        sketch(&folder, "b", BOX);
+        sketch(&folder, "b", &BOX.replace("424", "430"));
         let run = kit(&["preview", "--kit", folder.to_str().unwrap()]);
         assert_eq!(run.code, 0, "{}", run.text);
-        assert!(run.text.contains("nearly the same outline"), "{}", run.text);
+        assert!(run.text.contains("look almost the same"), "{}", run.text);
         assert!(Pixmap::load_png(folder.join("preview.png")).unwrap().width() > 500);
         let check = kit(&["check", "--kit", folder.to_str().unwrap()]);
         assert_eq!(check.code, 0, "{kind} on {tile}: {}", check.text);
@@ -146,4 +146,41 @@ fn a_style_can_start_from_a_picture() {
     assert_eq!(run.code, 0, "{}", run.text);
     let style = std::fs::read_to_string(folder.join("kit/style.json")).unwrap();
     assert!(style.contains("\"size\": 0.80"), "{style}");
+}
+
+#[test]
+fn a_second_colour_is_not_taken_for_a_folder() {
+    let run = kit(&["init", "--kind", "object", "--tile", "#8a4a24", "#5a2c14", "--accent", "#ffd166"]);
+    assert_eq!(run.code, 2);
+    assert!(run.text.contains("comma"), "{}", run.text);
+    assert!(!Path::new("#5a2c14").exists());
+}
+
+#[test]
+fn any_colour_name_works_next_to_the_built_in_parts() {
+    let folder = fresh("names", "object", "#0f5b4a");
+    let file = folder.join("style.json");
+    let own = "\"colors\": {\n    \"rim\": [\"#ff0000\", \"#aa0000\"],\n    \"tile-fill\": [\"#ff0000\", \"#aa0000\"],";
+    let style = std::fs::read_to_string(&file).unwrap().replace("\"colors\": {", own);
+    std::fs::write(&file, style).unwrap();
+    let icon = sketch(&folder, "box", BOX);
+    let out = folder.join("box.svg");
+    assert_eq!(kit(&["render", &icon, "--out", out.to_str().unwrap()]).code, 0);
+    let svg = std::fs::read_to_string(&out).unwrap();
+    let mut ids: Vec<_> = svg.split(" id=\"").skip(1).map(|t| t.split('"').next().unwrap()).collect();
+    let all = ids.len();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), all, "an id is used twice: {svg}");
+}
+
+#[test]
+fn one_bad_sketch_does_not_hide_the_others() {
+    let folder = fresh("mixed", "object", "#0f5b4a");
+    sketch(&folder, "good", BOX);
+    sketch(&folder, "colour", "<title>Box</title><rect x=\"300\" y=\"300\" width=\"400\" height=\"400\" fill=\"#123456\"/>");
+    sketch(&folder, "unsafe", "<image href=\"a.png\"/>");
+    let run = kit(&["preview", "--kit", folder.to_str().unwrap()]);
+    assert!(run.text.contains("<image> is not allowed"), "{}", run.text);
+    assert!(folder.join("preview.png").exists());
 }

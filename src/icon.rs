@@ -7,7 +7,7 @@ use anyhow::{Context, Result, anyhow};
 use resvg::tiny_skia::{Pixmap, Transform};
 use resvg::usvg;
 use roxmltree::{Document, Node};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
@@ -41,6 +41,8 @@ const NEUTRAL: [&str; 7] = ["none", "#fff", "#ffffff", "white", "#000", "#000000
 pub struct Icon {
     pub name: String,
     pub title: Option<String>,
+    /// Paints the drawing uses, without -fade and -flat.
+    pub paints: BTreeSet<String>,
     /// Everything inside the `<svg>` element.
     body: String,
     /// Things that must be fixed before the drawing can be trusted.
@@ -81,7 +83,7 @@ impl Icon {
     }
 
     pub fn parse(name: &str, text: &str, style: &Style) -> Icon {
-        let mut icon = Icon { name: name.into(), title: None, body: String::new(), faults: Vec::new() };
+        let mut icon = Icon { name: name.into(), title: None, paints: BTreeSet::new(), body: String::new(), faults: Vec::new() };
         // Document types are refused by default, so entities cannot blow up or read files.
         let doc = match Document::parse(text) {
             Ok(doc) => doc,
@@ -112,6 +114,13 @@ impl Icon {
         inspect(&doc, style, &style.roles_for(name), &mut icon.faults);
         if let (Some(first), Some(last)) = (root.first_child(), root.last_child()) {
             icon.body = text[first.range().start..last.range().end].to_string();
+            icon.paints = icon
+                .body
+                .split("var(--")
+                .skip(1)
+                .filter_map(|t| t.split(')').next())
+                .map(|n| n.trim().trim_end_matches("-fade").trim_end_matches("-flat").to_string())
+                .collect();
         }
         icon
     }
@@ -129,8 +138,8 @@ impl Icon {
         let scale = c * style.tile.size / TILE_WIDTH;
         let shift = c / 2.0 - 512.0 * scale;
         let outline = format!("<path d=\"{TILE}\" transform=\"translate({shift} {shift}) scale({scale})\"");
-        let _ = write!(out, "<clipPath id=\"kit-tile\">{outline}/></clipPath>");
-        gradient(&mut out, "kit-tile-fill", &tile, [1.0, 1.0]);
+        let _ = write!(out, "<clipPath id=\"kit.tile\">{outline}/></clipPath>");
+        gradient(&mut out, "kit.tile-fill", &tile, [1.0, 1.0]);
         for (name, colors) in &roles {
             gradient(&mut out, &format!("kit-{name}"), colors, [1.0, 1.0]);
             gradient(&mut out, &format!("kit-{name}-fade"), colors, [0.5, 0.04]);
@@ -138,13 +147,13 @@ impl Icon {
         if let Some(s) = style.shadow {
             let _ = write!(
                 out,
-                "<filter id=\"kit-shadow\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"170%\"><feDropShadow dx=\"0\" dy=\"{}\" stdDeviation=\"{}\" flood-color=\"#000\" flood-opacity=\"{}\"/></filter>",
+                "<filter id=\"kit.shadow\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"{c}\" height=\"{c}\"><feDropShadow dx=\"0\" dy=\"{}\" stdDeviation=\"{}\" flood-color=\"#000\" flood-opacity=\"{}\"/></filter>",
                 s.y, s.blur, s.opacity
             );
         }
         out.push_str("</defs>");
         if scene.tile {
-            let _ = write!(out, "{outline} fill=\"{}\"/>", paint("kit-tile-fill", &tile));
+            let _ = write!(out, "{outline} fill=\"{}\"/>", paint("kit.tile-fill", &tile));
         }
         if scene.drawing {
             let shadow = scene.shadow && style.shadow.is_some();
@@ -155,7 +164,7 @@ impl Icon {
             // Light on the top edge, half of the line hidden by the clip.
             let _ = write!(
                 out,
-                "<linearGradient id=\"kit-rim\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\"{}\"/><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"/></linearGradient><g clip-path=\"url(#kit-tile)\">{outline} fill=\"none\" stroke=\"url(#kit-rim)\" stroke-width=\"10\"/></g>",
+                "<linearGradient id=\"kit.rim\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\"{}\"/><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"/></linearGradient><g clip-path=\"url(#kit.tile)\">{outline} fill=\"none\" stroke=\"url(#kit.rim)\" stroke-width=\"10\"/></g>",
                 style.tile.rim
             );
         }
@@ -206,8 +215,8 @@ fn paint(id: &str, colors: &[Color]) -> String {
 /// The value behind `var(--name)`, or nothing if the style has no such name.
 fn resolve(name: &str, roles: &Roles, shadow: bool) -> Option<String> {
     match name {
-        "shadow" => return Some(if shadow { "url(#kit-shadow)" } else { "none" }.into()),
-        "tile" => return Some("url(#kit-tile)".into()),
+        "shadow" => return Some(if shadow { "url(#kit.shadow)" } else { "none" }.into()),
+        "tile" => return Some("url(#kit.tile)".into()),
         _ => {}
     }
     if let Some(role) = name.strip_suffix("-fade") {
@@ -280,8 +289,8 @@ fn inspect(doc: &Document, style: &Style, roles: &Roles, faults: &mut Vec<Findin
                     format!("The {key} attribute hides colours from the check"),
                     "Write each property as an attribute.",
                 ));
-            } else if key == "id" && value.starts_with("kit-") {
-                report(fault("reserved-name", format!("The id \"{}\" is taken", short(value)), "Pick one that does not start with kit-."));
+            } else if key == "id" && (value.starts_with("kit-") || value.starts_with("kit.")) {
+                report(fault("reserved-name", format!("The id \"{}\" is taken", short(value)), "Pick one that does not start with kit."));
             } else if tag == "svg" && !matches!(key, "viewBox" | "width" | "height" | "version") {
                 report(fault("lost-attribute", format!("{key} on <svg> would be lost"), "Move it to a <g> inside."));
             }

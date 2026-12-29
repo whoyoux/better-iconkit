@@ -39,7 +39,15 @@ better-iconkit init --kind object --tile "#0f5b4a" --accent "#ffd166"
 ```
 
 This makes `icon-kit/` and prints the paints and an empty drawing. Give one colour to get
-a soft gradient, two to set top and bottom yourself.
+a soft gradient, or two joined by a comma to set top and bottom: `--tile "#1a7a64,#0b4438"`.
+
+The paints it makes are only a start. An object often needs its real colours: crust,
+leaf, brass. Add them to `colors` in `style.json` under any name, such as
+`"crust": ["#e9b872", "#c98a3e"]`, and use `var(--crust)`. Aim for one main colour, one
+accent and at most two more.
+
+Apps that do not belong together get a folder each: `init some-app …`, then
+`--kit some-app`.
 
 ## 3. Find three ideas
 
@@ -70,9 +78,13 @@ Save each as `icon-kit/sketches/<app>-a.svg`, `-b`, `-c`, with the idea in `<tit
   an ellipse on top and the same curve at the bottom.
 - Join curves smoothly: the two handles at a point lie on one line. Give all outer
   corners the same radius, about 40 to 64, and inner corners a smaller one.
-- Nothing thinner than 48. Lines are at least 56 wide, gaps at least 28.
+- Parts that carry the idea are at least 48 thick, with gaps of at least 28. Finer
+  details are fine if the icon still works when they vanish at 32 px.
 - Accent on one part, the one that carries the twist.
 - Where shapes overlap, use the shadow or cut a gap with a mask. Do both nowhere.
+- Shade with `#fff` and `#000` at low `fill-opacity`, with your own gradients of those
+  and `var(--name-flat)`, or with a slightly darker shape on one side. Clips and masks
+  are fine. Blur is not.
 - One small detail is craft. Three are clutter.
 
 For a sign, start with a simple shape and change one thing about it: cut it, fold it,
@@ -88,7 +100,8 @@ better-iconkit preview
 better-iconkit check
 ```
 
-Open `icon-kit/preview.png` and look at it. Then answer in writing for every sketch:
+Open `icon-kit/preview.png` and look at it. Preview one sketch alone to see it large:
+clumsy joints and shadows only show at that size. Then answer in writing for every sketch:
 
 1. What is it at first glance? What else could it be?
 2. What is wrong next to the real thing: too wide, too short, a part in the wrong place?
@@ -117,6 +130,8 @@ better-iconkit render icon-kit/icons/<app>.svg --out <app>.png
 ```
 
 `render` also writes `.svg`, other sizes with `--size`, and `--theme dark` or `tinted`.
+The dark theme is a guess. If it looks wrong, set it in `style.json`:
+`"dark": {"tile": ["#1c2b27", "#0b1412"], "colors": {"main": ["#f2f2f2"]}}`.
 Do not approve anything the user has not seen.
 
 ## A family or a long list

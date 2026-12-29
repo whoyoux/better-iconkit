@@ -119,12 +119,15 @@ fn run(cli: Cli) -> Result<bool> {
             if tile.len() > 2 || accent.len() > 2 {
                 bail!("Give one or two colours");
             }
+            if folder.to_string_lossy().starts_with('#') {
+                bail!("\"{}\" looks like a colour. Join two colours with a comma: --tile \"#top,#bottom\"", folder.display());
+            }
             let style = match from {
                 Some(png) => learn::from_png(&png, &name, kind)?,
                 None => Style::start(&name, kind, &tile, &accent),
             };
             Kit::create(&folder, &style)?;
-            println!("Made {}. Change anything in it by hand.\n", folder.join("style.json").display());
+            println!("Made {}. Change anything in it by hand.\n", shown(&folder.join("style.json")));
             show(&Kit { root: folder, style })
         }
         Command::Show => show(&Kit::find(kit, None)?),
@@ -144,7 +147,7 @@ fn run(cli: Cli) -> Result<bool> {
             if !report(&kit, &[icon], false)? {
                 bail!("Fix the faults first");
             }
-            println!("Saved {}", kit.approve(&sketch, &name, replace)?.display());
+            println!("Saved {}", shown(&kit.approve(&sketch, &name, replace)?));
             Ok(true)
         }
         Command::Render { icon, out, size, theme } => {
@@ -153,6 +156,12 @@ fn run(cli: Cli) -> Result<bool> {
             render(&kit.style, &icon, &out, size, theme)
         }
     }
+}
+
+/// A path with the same slashes on every system.
+fn shown(path: &Path) -> String {
+    let text = path.display().to_string();
+    if cfg!(windows) { text.replace('\\', "/") } else { text }
 }
 
 fn save(picture: &resvg::tiny_skia::Pixmap, out: &Path) -> Result<()> {
@@ -175,7 +184,7 @@ fn render(style: &Style, icon: &Icon, out: &Path, size: u32, theme: Look) -> Res
     } else {
         save(&if theme == Look::Tinted { sheet::tinted(icon, style, size)? } else { icon.render(style, scene, size)? }, out)?;
     }
-    println!("Saved {}", out.display());
+    println!("Saved {}", shown(out));
     Ok(true)
 }
 
@@ -197,7 +206,8 @@ fn show(kit: &Kit) -> Result<bool> {
         println!("  var(--{name})  {}", text.join(" to "));
     }
     println!("  Add -fade for a paint that fades out downwards, -flat for its first colour without a gradient.");
-    println!("  #fff and #000 are allowed for light and shade, with fill-opacity.");
+    println!("  Need another colour? Add a name to \"colors\" in {}, then use var(--that-name).", shown(&kit.root.join("style.json")));
+    println!("  For light and shade use #fff and #000 with fill-opacity, or your own gradient of #fff, #000 and var(--name-flat).");
     if s.shadow.is_some() {
         println!("  filter=\"var(--shadow)\" lifts a shape off the one behind it.");
     }
@@ -208,7 +218,7 @@ fn show(kit: &Kit) -> Result<bool> {
     println!(
         "\nEmpty drawing\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {c} {c}\">\n  <title>The one thing it shows</title>\n  <path d=\"…\" fill=\"var(--main)\"/>\n</svg>\n"
     );
-    println!("Sketches go to {}", kit.root.join("sketches").display());
+    println!("Sketches go to {}", shown(&kit.root.join("sketches")));
     let approved = kit.approved()?;
     if !approved.is_empty() {
         let names: Vec<_> = approved.iter().map(|i| i.title.as_ref().map_or(i.name.clone(), |t| format!("{} ({t})", i.name))).collect();
@@ -216,7 +226,7 @@ fn show(kit: &Kit) -> Result<bool> {
         let drawable: Vec<_> = approved.into_iter().filter(Icon::can_render).collect();
         let out = kit.root.join("approved.png");
         save(&sheet::overview(&drawable, s)?, &out)?;
-        println!("Look at them in {}", out.display());
+        println!("Look at them in {}", shown(&out));
     }
     Ok(true)
 }
@@ -240,14 +250,14 @@ fn preview(kit: &Kit, paths: &[PathBuf], out: Option<PathBuf>) -> Result<bool> {
         sheet::overview(&good, &kit.style)?
     };
     save(&picture, &out)?;
-    println!("Look at {}", out.display());
+    println!("Look at {}", shown(&out));
     if good.len() <= 4 {
         let shapes = good.iter().map(|i| check::measure(i, &kit.style)).collect::<Result<Vec<_>>>()?;
         for (i, a) in shapes.iter().enumerate() {
             for (j, b) in shapes.iter().enumerate().skip(i + 1) {
-                if check::likeness(a, b) > 0.75 {
+                if check::alike(a, b) {
                     println!(
-                        "{} and {} have nearly the same outline. If these are choices for the user, draw a different idea.",
+                        "{} and {} look almost the same. If these are choices for the user, draw a different idea.",
                         sheet::letter(i),
                         sheet::letter(j)
                     );

@@ -26,6 +26,7 @@ const TINT: Color = Color(0x7f, 0xb2, 0xff);
 
 const COLUMN: i32 = 296;
 const EDGE: i32 = 20;
+const LARGE: i32 = 780;
 
 struct Page {
     pixels: Pixmap,
@@ -128,15 +129,19 @@ pub fn letter(i: usize) -> String {
 
 /// A few icons in full detail, with the approved ones below for comparison.
 pub fn detailed(icons: &[Icon], approved: &[Icon], style: &Style) -> Result<Pixmap> {
-    let columns = icons.len().max(if approved.is_empty() { 1 } else { 2 }) as i32;
-    let per_row = ((columns * COLUMN) / 104).max(1) as usize;
+    let columns = icons.len().max(1) as i32;
+    let per_row = if icons.len() == 1 { 10 } else { ((columns * COLUMN) / 104) as usize };
     let approved_rows = approved.len().div_ceil(per_row) as i32;
     let height = 830 + if approved.is_empty() { 0 } else { 50 + approved_rows * 124 };
-    let mut page = Page::new(columns * COLUMN + EDGE, height)?;
+    let mut page = Page::new((columns * COLUMN + EDGE).max(if icons.len() == 1 { 2 * EDGE + COLUMN + LARGE } else { 0 }), height)?;
+    // One icon alone also gets a large picture, to see how the parts meet.
+    if let [icon] = icons {
+        page.put(&icon.render(style, Scene::FULL, LARGE as u32)?, EDGE + COLUMN, 20);
+    }
     for (i, icon) in icons.iter().enumerate() {
         let x = EDGE + i as i32 * COLUMN;
         page.text(x, 36, 20, TEXT, &format!("{}  {}", letter(i), icon.name));
-        page.text(x, 58, 13, QUIET, icon.title.as_deref().unwrap_or("(no idea written down)"));
+        page.text(x, 58, 13, QUIET, &clip(icon.title.as_deref().unwrap_or("(no idea written down)"), 40));
         page.put(&icon.render(style, Scene::FULL, 256)?, x + 4, 68);
 
         page.text(x, 350, 13, QUIET, "Real sizes: 64, 32, 16 px");
