@@ -241,7 +241,9 @@ impl Style {
             }
             return (vec![Color(0x2c, 0x2c, 0x30), Color(0x12, 0x12, 0x14)], roles);
         }
-        (self.tile.fill.iter().map(|c| if top.l > 0.45 { c.lighter(-0.14) } else { *c }).collect(), roles)
+        // A tile with a colour keeps it, but as dark as the night. A dark grey one is fine as it is.
+        let night = if top.chroma() > 0.06 || top.l > 0.45 { (0.3 / top.l).min(1.0) } else { 1.0 };
+        (self.tile.fill.iter().map(|c| c.mix(Color(0, 0, 0), 1.0 - night)).collect(), roles)
     }
 }
 
@@ -263,6 +265,19 @@ mod tests {
                 assert_eq!(again.colors, style.colors);
             }
         }
+    }
+
+    #[test]
+    fn the_dark_guess_is_dark_and_keeps_the_hue() {
+        for (tile, colorful) in [("#2f6bff", true), ("#3a37a8", true), ("#0a7d5a", true), ("#ffffff", false), ("#ffc21a", false)] {
+            let style = Style::start("test", Kind::Object, &[color(tile)], &[color("#ff9f0a")]);
+            let (light, dark) = (style.tile.fill[0].lab(), style.dark_for("any").0[0].lab());
+            assert!(dark.l < 0.32, "{tile} stays light: {dark:?}");
+            let turned = (light.b.atan2(light.a) - dark.b.atan2(dark.a)).abs();
+            assert!(!colorful || turned < 0.15, "{tile} changes its hue: {light:?} {dark:?}");
+        }
+        let graphite = Style::start("test", Kind::Object, &[color("#3d4046"), color("#17181b")], &[color("#ff9f0a")]);
+        assert_eq!(graphite.dark_for("any").0, graphite.tile.fill);
     }
 
     #[test]

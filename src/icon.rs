@@ -55,6 +55,8 @@ const ELEMENTS: [&str; 34] = [
 const SHARED: [&str; 7] = ["defs", "linearGradient", "radialGradient", "clipPath", "mask", "pattern", "filter"];
 const COLOR_ATTRIBUTES: [&str; 4] = ["fill", "stroke", "stop-color", "flood-color"];
 const BACKDROP: &str = "backdrop";
+/// Makes the backdrop darker in the dark theme. The tile around it has its own dark colour.
+const NIGHT: &str = "<feColorMatrix values=\"0.35 0 0 0 0 0 0.35 0 0 0 0 0 0.35 0 0 0 0 0 1 0\"/>";
 /// Apple allows four groups in an icon, and the background takes one.
 const LAYERS: usize = 3;
 
@@ -263,10 +265,12 @@ impl Icon {
         }
         if scene.behind {
             if !self.backdrop.is_empty() {
-                let _ = write!(out, "<g clip-path=\"url(#kit.tile)\">{}</g>", painted(&self.backdrop));
+                let mut night = "";
                 if scene.theme == Theme::Dark {
-                    let _ = write!(out, "{outline} fill=\"#000\" fill-opacity=\"0.65\"/>");
+                    let _ = write!(out, "<filter id=\"kit.night\" {area} color-interpolation-filters=\"sRGB\">{NIGHT}</filter>");
+                    night = " filter=\"url(#kit.night)\"";
                 }
+                let _ = write!(out, "<g clip-path=\"url(#kit.tile)\"><g{night}>{}</g></g>", painted(&self.backdrop));
             }
             if style.tile.glow > 0.0 && scene.theme == Theme::Default {
                 let _ = write!(

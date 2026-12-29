@@ -232,6 +232,30 @@ fn the_apple_file_names_exactly_the_pictures_it_has() {
 }
 
 #[test]
+fn a_small_backdrop_leaves_the_dark_tile_alone() {
+    let folder = fresh("small-backdrop", "object", "#f08a00");
+    let ground = "<g id=\"backdrop\"><rect x=\"400\" y=\"800\" width=\"224\" height=\"30\" fill=\"#fff\"/></g>";
+    let [plain, with] = [("plain", String::new()), ("with", ground.to_string())].map(|(name, ground)| {
+        let out = folder.join(format!("{name}.png"));
+        let run = kit(&[
+            "render",
+            &sketch(&folder, name, &format!("{BOX}{ground}")),
+            "--theme",
+            "dark",
+            "--size",
+            "256",
+            "--out",
+            out.to_str().unwrap(),
+        ]);
+        assert_eq!(run.code, 0, "{}", run.text);
+        Pixmap::load_png(&out).unwrap()
+    });
+    assert_eq!(plain.pixel(50, 128), with.pixel(50, 128));
+    let line = with.pixel(128, 204).unwrap();
+    assert!((60..130).contains(&line.red()), "The backdrop itself must get darker, it is {}", line.red());
+}
+
+#[test]
 fn layers_stay_different_without_colour() {
     let assets = exported("examples/graphite/icons/better-tabs.svg", "without-colour").join("apple/AppIcon.icon/Assets");
     let [behind, front] = ["layer-1-mono.png", "layer-2-mono.png"].map(|file| {
