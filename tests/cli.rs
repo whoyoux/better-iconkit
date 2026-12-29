@@ -78,12 +78,6 @@ fn bad_drawings_are_caught() {
         ("broken", "<rect", "broken-svg", 1),
         ("colour", "<rect x=\"300\" y=\"300\" width=\"400\" height=\"400\" fill=\"nice blue\"/>", "unknown-colour", 1),
         ("effect", "<rect x=\"300\" y=\"300\" width=\"400\" height=\"400\" filter=\"blur(9px)\"/>", "unknown-effect", 1),
-        (
-            "cut",
-            "<filter id=\"f\"><feGaussianBlur stdDeviation=\"9\"/></filter><rect width=\"9\" height=\"9\" filter=\"url(#f)\"/>",
-            "cut-effect",
-            1,
-        ),
         ("picture", "<filter id=\"f\"><feImage href=\"#a\"/></filter>", "unsafe", 1),
         ("deep", "<g><g id=\"backdrop\"/></g>", "lost-backdrop", 1),
         ("name", "<rect x=\"300\" y=\"300\" width=\"400\" height=\"400\" fill=\"var(--gold)\"/>", "unknown-name", 1),
@@ -185,6 +179,25 @@ fn equally_bright_colours_and_full_backgrounds_are_fine() {
     let keys = sketch(&folder, "keys", "<title>Keys</title><g id=\"backdrop\"><rect width=\"1024\" height=\"1024\" fill=\"#fff\"/></g>");
     let run = kit(&["check", &keys]);
     assert_eq!(run.code, 0, "{}", run.text);
+}
+
+#[test]
+fn effects_are_not_cut_off_in_moved_groups() {
+    let folder = fresh("moved", "object", "#3d4046");
+    // The square is at -600 in its own group and in the middle of the tile on the picture.
+    let square = |effect: &str| {
+        format!(
+            "<title>Square</title><filter id=\"own\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1024\" height=\"1024\"><feDropShadow dy=\"9\" stdDeviation=\"9\"/></filter>
+             <g transform=\"translate(1000 1000)\"><g filter=\"{effect}\"><rect x=\"-600\" y=\"-600\" width=\"230\" height=\"230\" fill=\"#fff\"/></g></g>"
+        )
+    };
+    for (name, effect) in [("own", "url(#own)"), ("shadow", "var(--shadow)"), ("bevel", "var(--bevel)"), ("inset", "var(--inset)")] {
+        let path = sketch(&folder, name, &square(effect));
+        let out = folder.join(format!("{name}.png"));
+        let run = kit(&["render", &path, "--size", "256", "--out", out.to_str().unwrap()]);
+        assert_eq!(run.code, 0, "{}", run.text);
+        assert!(Pixmap::load_png(&out).unwrap().pixel(128, 128).unwrap().red() > 200, "{name} cut the square off");
+    }
 }
 
 #[test]
