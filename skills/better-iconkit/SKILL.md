@@ -15,7 +15,8 @@ subjects or the colours.
 
 ## 1. Know the app
 
-Read the README, the site or the code. Finish this sentence: "People open it when they
+Read the README, the site or the code. If a short description is all there is, start
+from that. Finish this sentence: "People open it when they
 want to ___." Note colours the app already uses. Ask the user only if none of this tells
 you what the app does.
 
@@ -75,9 +76,10 @@ Save the three as `icon-kit/sketches/<app>-a.svg`, `-b`, `-c`, with what it show
 - **Outline first.** The solid black shape alone should tell what it is.
 - **True proportions.** Write down width to height, and where the parts begin and end,
   before any coordinates.
-- **Big.** The thing fills 60% to 75% of the tile in its longer direction. Small and
+- **Big.** The thing fills 60% to 80% of the tile in its longer direction. Small and
   careful always loses to big and bold.
-- **Two to five main shapes.** Then at most two small details. Stop there.
+- **Two to five main shapes.** Then at most two small details. Light and shade
+  do not count.
 - **One view for all parts.** From the front is safest. A slight tilt adds life to flat
   things such as paper, cards and pens.
 - **Smooth curves.** The two handles at a point lie on one line. Outer corners share one
@@ -87,6 +89,8 @@ Save the three as `icon-kit/sketches/<app>-a.svg`, `-b`, `-c`, with what it show
   those and `var(--name-flat)`. Round things get a radial one. Thick things show an edge.
   Clips and masks are fine, blur is not.
 - **Depth.** `filter="var(--shadow)"` on what lies in front, or a gap cut with a mask.
+- **Letters and digits** are drawn as shapes, `<text>` is refused. Use them only when the
+  app is about them, like a number lock or a translator.
 - Parts that carry the idea are at least 48 thick, with gaps of at least 28.
 
 A sign starts with a simple shape and changes one thing about it: a cut, a fold, a shared
@@ -98,6 +102,8 @@ edge. Never copy or bend an existing company's mark.
 better-iconkit preview
 better-iconkit check
 ```
+
+Both take files too, also from different folders, each drawn in its own style.
 
 Open `icon-kit/preview.png`. Preview one sketch alone to see it large: clumsy joints and
 shadows only show at that size. Put it next to `examples.png` in your mind and answer for
@@ -127,6 +133,8 @@ better-iconkit render icon-kit/icons/<app>.svg --out <app>.png
 ```
 
 `render` also writes `.svg`, other sizes with `--size`, and `--theme dark` or `tinted`.
+The empty border around the tile is what macOS expects. For a picture without it set
+`tile.size` to 1.
 The dark theme is a guess. If it looks wrong, set it in `style.json`:
 `"dark": {"tile": ["#1c2b27", "#0b1412"], "colors": {"main": ["#f2f2f2"]}}`.
 Do not approve anything the user has not seen.

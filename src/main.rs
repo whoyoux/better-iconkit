@@ -131,20 +131,16 @@ fn run(cli: Cli) -> Result<bool> {
             show(&Kit { root: folder, style })
         }
         Command::Show => show(&Kit::find(kit, None)?),
-        Command::Preview { icons, out } => {
-            let kit = Kit::find(kit, icons.first().map(PathBuf::as_path))?;
-            preview(&kit, &icons, out)
-        }
+        Command::Preview { icons, out } => preview(&Kit::gather(kit, &icons)?, out),
         Command::Check { icons, json } => {
-            let kit = Kit::find(kit, icons.first().map(PathBuf::as_path))?;
-            let picked = kit.pick(&icons)?;
-            report(&kit, &picked, json)
+            let groups = Kit::gather(kit, &icons)?;
+            report(&groups.iter().map(|(kit, icons)| (kit, icons.iter().collect())).collect::<Vec<_>>(), json)
         }
         Command::Approve { sketch, name, replace } => {
             let kit = Kit::find(kit, Some(&sketch))?;
             let mut icon = kit.load(&sketch)?;
             icon.name.clone_from(&name);
-            if !report(&kit, &[icon], false)? {
+            if !report(&[(&kit, vec![&icon])], false)? {
                 bail!("Fix the faults first");
             }
             println!("Saved {}", shown(&kit.approve(&sketch, &name, replace)?));
@@ -205,6 +201,9 @@ fn show(kit: &Kit) -> Result<bool> {
         let text: Vec<_> = colors.iter().map(Color::to_string).collect();
         println!("  var(--{name})  {}", text.join(" to "));
     }
+    if s.colors.get("main").is_some_and(|c| c[0].lab().l < 0.5) && s.colors.contains_key("ink") {
+        println!("  The background is light, so main is dark and ink is light. Add your own colour for paper and other pale things.");
+    }
     println!("  Add -fade for a paint that fades out downwards, -flat for its first colour without a gradient.");
     println!("  Need another colour? Add a name to \"colors\" in {}, then use var(--that-name).", shown(&kit.root.join("style.json")));
     println!("  For light and shade use #fff and #000 with fill-opacity, or your own gradient of #fff, #000 and var(--name-flat).");
@@ -225,47 +224,51 @@ fn show(kit: &Kit) -> Result<bool> {
         println!("Approved icons: {}", names.join(", "));
         let drawable: Vec<_> = approved.into_iter().filter(Icon::can_render).collect();
         let out = kit.root.join("approved.png");
-        save(&sheet::overview(&drawable, s)?, &out)?;
+        save(&sheet::overview(&drawable.iter().map(|i| (i, s)).collect::<Vec<_>>())?, &out)?;
         println!("Look at them in {}", shown(&out));
     }
     Ok(true)
 }
 
-fn preview(kit: &Kit, paths: &[PathBuf], out: Option<PathBuf>) -> Result<bool> {
-    let icons = kit.pick(paths)?;
-    let (good, bad): (Vec<_>, Vec<_>) = icons.into_iter().partition(Icon::can_render);
-    if !bad.is_empty() {
-        report(kit, &bad, false)?;
+fn preview(groups: &[(Kit, Vec<Icon>)], out: Option<PathBuf>) -> Result<bool> {
+    let picked = |fine: bool| -> Vec<(&Kit, Vec<&Icon>)> {
+        groups.iter().map(|(kit, icons)| (kit, icons.iter().filter(|i| i.can_render() == fine).collect())).collect()
+    };
+    let bad = picked(false);
+    let clean = bad.iter().all(|(_, icons)| icons.is_empty());
+    if !clean {
+        report(&bad, false)?;
     }
+    let good: Vec<sheet::Item> = picked(true).into_iter().flat_map(|(kit, icons)| icons.into_iter().map(|i| (i, &kit.style))).collect();
     if good.is_empty() {
         return Ok(false);
     }
-    let out = out.unwrap_or_else(|| kit.root.join("preview.png"));
-    let picture = if good.len() <= 4 {
-        let mut approved = kit.approved()?;
-        approved.retain(|a| a.can_render() && !good.iter().any(|g| g.name == a.name));
-        approved.truncate(20);
-        sheet::detailed(&good, &approved, &kit.style)?
-    } else {
-        sheet::overview(&good, &kit.style)?
-    };
-    save(&picture, &out)?;
+    let first = &groups[0].0;
+    let out = out.unwrap_or_else(|| first.root.join("preview.png"));
+    if good.len() > 4 {
+        save(&sheet::overview(&good)?, &out)?;
+        println!("Look at {}", shown(&out));
+        return Ok(clean);
+    }
+    // Icons from one folder are compared with what is approved there.
+    let mut approved = if groups.len() == 1 { first.approved()? } else { Vec::new() };
+    approved.retain(|a| a.can_render() && !good.iter().any(|(g, _)| g.name == a.name));
+    approved.truncate(20);
+    save(&sheet::detailed(&good, &approved.iter().map(|a| (a, &first.style)).collect::<Vec<_>>())?, &out)?;
     println!("Look at {}", shown(&out));
-    if good.len() <= 4 {
-        let shapes = good.iter().map(|i| check::measure(i, &kit.style)).collect::<Result<Vec<_>>>()?;
-        for (i, a) in shapes.iter().enumerate() {
-            for (j, b) in shapes.iter().enumerate().skip(i + 1) {
-                if check::alike(a, b) {
-                    println!(
-                        "{} and {} look almost the same. If these are choices for the user, draw a different idea.",
-                        sheet::letter(i),
-                        sheet::letter(j)
-                    );
-                }
+    let shapes = good.iter().map(|(icon, style)| check::measure(icon, style)).collect::<Result<Vec<_>>>()?;
+    for (i, a) in shapes.iter().enumerate() {
+        for (j, b) in shapes.iter().enumerate().skip(i + 1) {
+            if check::alike(a, b) {
+                println!(
+                    "{} and {} look almost the same. If these are choices for the user, draw a different idea.",
+                    sheet::letter(i),
+                    sheet::letter(j)
+                );
             }
         }
     }
-    Ok(bad.is_empty())
+    Ok(clean)
 }
 
 #[derive(serde::Serialize)]
@@ -275,12 +278,14 @@ struct Entry {
     measures: Option<Measures>,
 }
 
-fn report(kit: &Kit, icons: &[Icon], json: bool) -> Result<bool> {
-    let approved = kit.approved_measures()?;
+fn report(groups: &[(&Kit, Vec<&Icon>)], json: bool) -> Result<bool> {
     let mut entries = Vec::new();
-    for icon in icons {
-        let (findings, measures) = check::check(icon, &kit.style, &approved)?;
-        entries.push(Entry { icon: icon.name.clone(), findings, measures });
+    for (kit, icons) in groups {
+        let approved = kit.approved_measures()?;
+        for icon in icons {
+            let (findings, measures) = check::check(icon, &kit.style, &approved)?;
+            entries.push(Entry { icon: icon.name.clone(), findings, measures });
+        }
     }
     let clean = !entries.iter().flat_map(|e| &e.findings).any(|f| f.level == Level::Fault);
     if json {
@@ -293,7 +298,7 @@ fn report(kit: &Kit, icons: &[Icon], json: bool) -> Result<bool> {
             "{}: {}",
             entry.icon,
             match (count(Level::Fault), count(Level::Warning)) {
-                (0, 0) => "nothing wrong found".to_string(),
+                (0, 0) => "no technical faults. Now judge the look yourself".to_string(),
                 (f, w) => format!("{f} to fix, {w} to think about"),
             }
         );

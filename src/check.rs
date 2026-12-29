@@ -265,7 +265,8 @@ pub fn check(icon: &Icon, style: &Style, approved: &[(String, Measures)]) -> Res
             "Remove small parts, make lines thicker and gaps wider.",
         ));
     }
-    let bleeds = m.margin < 0.01;
+    // Something clipped by the tile runs off the edge on purpose.
+    let bleeds = m.margin < if icon.paints.contains("tile") { 0.05 } else { 0.01 };
     if !bleeds && m.margin < 0.05 {
         found.push(warning(
             "near-the-edge",
