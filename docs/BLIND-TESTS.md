@@ -3,6 +3,20 @@
 The same model draws the same icons with and without the tool. The owner picks the
 better one of each pair without knowing which is which. Goal: at least 8 of 10.
 
+## 4. 2026-12-29: 7 of 10
+
+One short of the goal again. Tests 3 and 4 used nearly the same rules, so together that is
+14 of 20. Pure luck gives 14 or more about once in 17 times.
+
+**Won** (7): bus, reading, stars, mail, medicine, Wi-Fi, swimming.
+
+**Lost** (3): a road bike against a bike with its route and a pin, popcorn with tickets
+against a family in front of a screen, and two gloves against the same idea drawn larger
+and clearer. The first two were drawn well but would fit any bike or cinema app.
+
+**Changed:** the skill asks whether the idea would fit any other app of its kind. This was
+added after the test and has not been tested yet.
+
 ## 3. 2026-12-29: 7 of 10
 
 Better, but one short of the goal, so not passed.
