@@ -55,6 +55,8 @@ const ELEMENTS: [&str; 34] = [
 const SHARED: [&str; 7] = ["defs", "linearGradient", "radialGradient", "clipPath", "mask", "pattern", "filter"];
 const COLOR_ATTRIBUTES: [&str; 4] = ["fill", "stroke", "stop-color", "flood-color"];
 const BACKDROP: &str = "backdrop";
+/// Apple allows four groups in an icon, and the background takes one.
+const LAYERS: usize = 3;
 
 /// Light on the upper edge and shade on the lower one, so a shape looks thick.
 const BEVEL: &str = r##"<feGaussianBlur in="SourceAlpha" stdDeviation="5" result="soft"/><feOffset in="soft" dy="8" result="lower"/><feComposite in="SourceAlpha" in2="lower" operator="out" result="top"/><feFlood flood-color="#fff" flood-opacity="0.6"/><feComposite in2="top" operator="in" result="light"/><feOffset in="soft" dy="-9" result="upper"/><feComposite in="SourceAlpha" in2="upper" operator="out" result="bottom"/><feFlood flood-color="#000" flood-opacity="0.3"/><feComposite in2="bottom" operator="in" result="shade"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="light"/></feMerge>"##;
@@ -72,8 +74,8 @@ pub struct Icon {
     shared: String,
     /// What lies behind the drawing and belongs to the tile: `<g id="backdrop">`.
     backdrop: String,
-    /// The drawing itself.
-    body: String,
+    /// The drawing itself, from back to front. Each shape that casts a shadow starts a new layer.
+    layers: Vec<String>,
     /// Things that must be fixed before the drawing can be trusted.
     pub faults: Vec<Finding>,
 }
@@ -84,20 +86,46 @@ pub enum Theme {
     Dark,
 }
 
+/// Which part of the canvas becomes the picture.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Frame {
+    /// The whole canvas with an empty border around the tile, as macOS expects.
+    Canvas,
+    /// Only the tile, with its round corners.
+    Tile,
+    /// Only the tile, filled up to the corners. The system cuts them off itself.
+    Square,
+    /// Android layers: the tile fills the middle two thirds, the rest is spare.
+    Adaptive,
+}
+
+/// Which layers of the drawing to draw.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    None,
+    All,
+    Layer(usize),
+}
+
 /// What to draw.
 #[derive(Clone, Copy)]
 pub struct Scene {
     pub theme: Theme,
-    pub tile: bool,
-    pub drawing: bool,
+    pub frame: Frame,
+    /// The colour of the tile and the light on its edge.
+    pub fill: bool,
+    /// The backdrop and the light on it.
+    pub behind: bool,
+    pub drawing: Part,
     pub shadow: bool,
 }
 
 impl Scene {
-    pub const FULL: Scene = Scene { theme: Theme::Default, tile: true, drawing: true, shadow: true };
+    pub const FULL: Scene =
+        Scene { theme: Theme::Default, frame: Frame::Canvas, fill: true, behind: true, drawing: Part::All, shadow: true };
     pub const DARK: Scene = Scene { theme: Theme::Dark, ..Scene::FULL };
-    pub const TILE: Scene = Scene { drawing: false, ..Scene::FULL };
-    pub const DRAWING: Scene = Scene { tile: false, shadow: false, ..Scene::FULL };
+    pub const TILE: Scene = Scene { drawing: Part::None, ..Scene::FULL };
+    pub const DRAWING: Scene = Scene { fill: false, behind: false, shadow: false, ..Scene::FULL };
 }
 
 impl Icon {
@@ -119,7 +147,7 @@ impl Icon {
             own_colors: Vec::new(),
             shared: String::new(),
             backdrop: String::new(),
-            body: String::new(),
+            layers: vec![String::new()],
             faults: Vec::new(),
         };
         let widened = Document::parse(text).ok().map(|doc| widen_effects(&doc, text, style.canvas));
@@ -152,13 +180,19 @@ impl Icon {
             .map(|t| t.trim().to_string())
             .filter(|t| !t.is_empty());
         inspect(&doc, &style.roles_for(name), &mut icon.faults);
+        let mut drawn_so_far = false;
         for part in root.children() {
             let into = if SHARED.contains(&part.tag_name().name()) {
                 &mut icon.shared
             } else if part.attribute("id") == Some(BACKDROP) {
                 &mut icon.backdrop
             } else {
-                &mut icon.body
+                let floats = part.attribute("filter") == Some("var(--shadow)");
+                if floats && icon.layers.len() < LAYERS && drawn_so_far {
+                    icon.layers.push(String::new());
+                }
+                drawn_so_far |= part.is_element() && !matches!(part.tag_name().name(), "title" | "desc");
+                icon.layers.last_mut().expect("there is always one layer")
             };
             into.push_str(&text[part.range()]);
         }
@@ -182,12 +216,24 @@ impl Icon {
             Theme::Dark => style.dark_for(&self.name),
         };
         let c = style.canvas;
+        let width = c * style.tile.size;
+        let wide = match scene.frame {
+            Frame::Canvas => c,
+            Frame::Tile | Frame::Square => width,
+            Frame::Adaptive => width * 1.5,
+        };
+        let start = (c - wide) / 2.0;
         let mut out = format!(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 {c} {c}\"><defs>"
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"{start} {start} {wide} {wide}\"><defs>"
         );
-        let scale = c * style.tile.size / TILE_WIDTH;
+        let scale = width / TILE_WIDTH;
         let shift = c / 2.0 - 512.0 * scale;
-        let outline = format!("<path d=\"{TILE}\" transform=\"translate({shift} {shift}) scale({scale})\"");
+        let outline = match scene.frame {
+            Frame::Canvas | Frame::Tile => format!("<path d=\"{TILE}\" transform=\"translate({shift} {shift}) scale({scale})\""),
+            Frame::Square | Frame::Adaptive => {
+                format!("<rect x=\"{start}\" y=\"{start}\" width=\"{wide}\" height=\"{wide}\"")
+            }
+        };
         let _ = write!(out, "<clipPath id=\"kit.tile\">{outline}/></clipPath>");
         gradient(&mut out, "kit.tile-fill", &tile, [1.0, 1.0]);
         for (name, colors) in &roles {
@@ -212,8 +258,10 @@ impl Icon {
         let painted =
             |part: &str| replace_vars(part, |name| Ok(resolve(name, &roles, shadow).unwrap_or_else(|| "none".into()))).unwrap_or_default();
         out.push_str(&painted(&self.shared));
-        if scene.tile {
+        if scene.fill {
             let _ = write!(out, "{outline} fill=\"{}\"/>", paint("kit.tile-fill", &tile));
+        }
+        if scene.behind {
             if !self.backdrop.is_empty() {
                 let _ = write!(out, "<g clip-path=\"url(#kit.tile)\">{}</g>", painted(&self.backdrop));
                 if scene.theme == Theme::Dark {
@@ -228,10 +276,12 @@ impl Icon {
                 );
             }
         }
-        if scene.drawing {
-            out.push_str(&painted(&self.body));
+        for (i, layer) in self.layers.iter().enumerate() {
+            if scene.drawing == Part::All || scene.drawing == Part::Layer(i) {
+                out.push_str(&painted(layer));
+            }
         }
-        if scene.tile && style.tile.rim > 0.0 {
+        if scene.fill && style.tile.rim > 0.0 && matches!(scene.frame, Frame::Canvas | Frame::Tile) {
             // Light on the top edge, half of the line hidden by the clip.
             let _ = write!(
                 out,
@@ -248,6 +298,11 @@ impl Icon {
             return Err(anyhow!("{} has faults that must be fixed before it can be drawn", self.name));
         }
         render_svg(&self.svg(style, scene), width).with_context(|| format!("Cannot draw {}", self.name))
+    }
+
+    /// How many layers the drawing has.
+    pub fn depth(&self) -> usize {
+        self.layers.len()
     }
 
     /// Whether the picture is drawn on the background itself.

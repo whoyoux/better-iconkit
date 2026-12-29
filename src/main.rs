@@ -2,6 +2,7 @@
 
 mod check;
 mod color;
+mod export;
 mod icon;
 mod kit;
 mod learn;
@@ -12,6 +13,7 @@ use anyhow::{Context, Result, bail};
 use check::{Finding, Level, Measures};
 use clap::{Parser, Subcommand, ValueEnum};
 use color::Color;
+use export::Target;
 use icon::{Icon, Scene};
 use kit::{FOLDER, Kit};
 use std::path::{Path, PathBuf};
@@ -91,7 +93,19 @@ enum Command {
         #[arg(long, value_enum, default_value_t = Look::Default)]
         theme: Look,
     },
+    /// Save all the files an app or a website needs
+    Export {
+        icon: PathBuf,
+        /// Folder for the files
+        #[arg(long, value_name = "FOLDER")]
+        out: PathBuf,
+        /// Which files, such as "apple,web". Without it, all of them
+        #[arg(long = "for", value_enum, value_delimiter = ',')]
+        targets: Vec<Target>,
+    },
 }
+
+const EVERYWHERE: [Target; 5] = [Target::Apple, Target::Mac, Target::Windows, Target::Web, Target::Android];
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Look {
@@ -150,6 +164,26 @@ fn run(cli: Cli) -> Result<bool> {
             let kit = Kit::find(kit, Some(&icon))?;
             let icon = kit.load(&icon)?;
             render(&kit.style, &icon, &out, size, theme)
+        }
+        Command::Export { icon, out, targets } => {
+            let kit = Kit::find(kit, Some(&icon))?;
+            let icon = kit.load(&icon)?;
+            if !report(&[(&kit, vec![&icon])], false)? {
+                bail!("Fix the faults first");
+            }
+            let targets = if targets.is_empty() { EVERYWHERE.to_vec() } else { targets };
+            for (folder, count) in export::export(&icon, &kit.style, &targets, &out)? {
+                println!("Saved {count} {} in {}", if count == 1 { "file" } else { "files" }, shown(&folder));
+            }
+            if targets.contains(&Target::Web) {
+                println!("\nFor the <head> of the page:\n{}", export::HEAD);
+            }
+            if targets.contains(&Target::Apple) {
+                println!(
+                    "\nFor Xcode 26 or newer: put AppIcon.icon next to the app's code and write AppIcon as the app icon in the target settings."
+                );
+            }
+            Ok(true)
         }
     }
 }

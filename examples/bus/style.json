@@ -1,0 +1,38 @@
+{
+  "name": "my-style",
+  "kind": "object",
+  "look": "One familiar thing, seen from the front. Light comes from above. Big solid shapes in the main colour, the accent on one part that matters.",
+  "canvas": 1024.0,
+  "tile": {
+    "size": 0.805,
+    "fill": [
+      "#ffc21a",
+      "#f08a00"
+    ],
+    "rim": 0.2,
+    "glow": 0.1
+  },
+  "colors": {
+    "accent": [
+      "#f44e3e",
+      "#cc2118"
+    ],
+    "back": [
+      "#be963e",
+      "#a17b1b"
+    ],
+    "ink": [
+      "#ffffff"
+    ],
+    "main": [
+      "#3c4049",
+      "#1d1f24"
+    ]
+  },
+  "shadow": {
+    "y": 14.0,
+    "blur": 16.0,
+    "opacity": 0.25
+  },
+  "gap": 30.0
+}

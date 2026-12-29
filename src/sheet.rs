@@ -106,16 +106,39 @@ fn silhouette(icon: &Icon, style: &Style, size: u32) -> Result<Pixmap> {
     Ok(recolor(&icon.render(style, Scene::DRAWING, size)?, |c| tiny_skia::ColorU8::from_rgba(12, 13, 16, c.alpha())))
 }
 
+fn lightness(c: tiny_skia::ColorU8) -> f32 {
+    Color(c.red(), c.green(), c.blue()).lab().l
+}
+
+/// The lightness of each pixel, with the lightest part of the drawing as 1.
+fn relative_light(drawing: &Pixmap) -> impl Fn(tiny_skia::ColorU8) -> f32 {
+    let brightest = drawing.pixels().iter().filter(|p| p.alpha() > 200).map(|p| lightness(p.demultiply())).fold(0.2, f32::max);
+    move |c| (lightness(c) / brightest).min(1.0)
+}
+
+/// Only light and dark, for looks where the system picks the colour.
+pub fn mono(drawing: &Pixmap) -> Pixmap {
+    let light = relative_light(drawing);
+    recolor(drawing, |c| {
+        let v = (255.0 * light(c)) as u8;
+        tiny_skia::ColorU8::from_rgba(v, v, v, c.alpha())
+    })
+}
+
+/// White that is thinner where the drawing is darker, for systems that only look at how solid a pixel is.
+pub fn stencil(drawing: &Pixmap) -> Pixmap {
+    let light = relative_light(drawing);
+    recolor(drawing, |c| tiny_skia::ColorU8::from_rgba(255, 255, 255, (f32::from(c.alpha()) * light(c)) as u8))
+}
+
 /// Close to what iOS does with a tint: only light and dark are left, in one colour on a dark tile.
 pub fn tinted(icon: &Icon, style: &Style, size: u32) -> Result<Pixmap> {
     let tile = icon.render(style, Scene::TILE, size)?;
     let drawing = icon.render(style, Scene { theme: Scene::DARK.theme, ..Scene::DRAWING }, size)?;
-    let light = |c: tiny_skia::ColorU8| Color(c.red(), c.green(), c.blue()).lab().l;
-    let brightest = drawing.pixels().iter().filter(|p| p.alpha() > 200).map(|p| light(p.demultiply())).fold(0.2, f32::max);
     let mut out = recolor(&tile, |c| tiny_skia::ColorU8::from_rgba(20, 21, 24, c.alpha()));
+    let light = relative_light(&drawing);
     let layer = recolor(&drawing, |c| {
-        let l = (light(c) / brightest).min(1.0);
-        let part = |v: u8| (f32::from(v) * l) as u8;
+        let part = |v: u8| (f32::from(v) * light(c)) as u8;
         tiny_skia::ColorU8::from_rgba(part(TINT.0), part(TINT.1), part(TINT.2), c.alpha())
     });
     out.draw_pixmap(0, 0, layer.as_ref(), &PixmapPaint::default(), Transform::identity(), None);

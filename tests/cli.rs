@@ -200,6 +200,71 @@ fn effects_are_not_cut_off_in_moved_groups() {
     }
 }
 
+fn exported(icon: &str, name: &str) -> PathBuf {
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("export-{name}"));
+    let _ = std::fs::remove_dir_all(&out);
+    let run = kit(&["export", icon, "--out", out.to_str().unwrap()]);
+    assert_eq!(run.code, 0, "{}", run.text);
+    out
+}
+
+fn corner(path: PathBuf) -> u8 {
+    Pixmap::load_png(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())).pixel(0, 0).unwrap().alpha()
+}
+
+#[test]
+fn the_apple_file_names_exactly_the_pictures_it_has() {
+    for (icon, name) in [("examples/graphite/icons/better-tabs.svg", "tabs"), ("examples/stars/icons/stars.svg", "stars")] {
+        let folder = exported(icon, name).join("apple/AppIcon.icon");
+        let text = std::fs::read_to_string(folder.join("icon.json")).unwrap();
+        let mut named: Vec<_> = text.split('"').filter(|t| t.ends_with(".png")).map(String::from).collect();
+        let mut there: Vec<_> =
+            std::fs::read_dir(folder.join("Assets")).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect();
+        named.sort();
+        there.sort();
+        assert_eq!(named, there);
+        assert!(text.matches("\"layers\"").count() <= 4, "Apple allows four groups");
+        for file in &there {
+            let p = Pixmap::load_png(folder.join("Assets").join(file)).unwrap();
+            assert_eq!((p.width(), p.height()), (1024, 1024), "{file}");
+        }
+    }
+}
+
+#[test]
+fn exported_files_are_whole() {
+    let out = exported("examples/stars/icons/stars.svg", "whole");
+    let bytes = std::fs::read(out.join("mac/stars.icns")).unwrap();
+    assert_eq!(&bytes[..4], b"icns");
+    assert_eq!(u32::from_be_bytes(bytes[4..8].try_into().unwrap()) as usize, bytes.len());
+
+    let bytes = std::fs::read(out.join("windows/stars.ico")).unwrap();
+    let number = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
+    let count = usize::from(bytes[4]);
+    let last = 6 + 16 * (count - 1);
+    assert_eq!((count, number(last + 8) + number(last + 12)), (8, bytes.len()));
+
+    // Systems that cut the corners themselves need them filled.
+    assert_eq!(corner(out.join("web/apple-touch-icon.png")), 255);
+    assert_eq!(corner(out.join("web/icon-maskable-512.png")), 255);
+    assert_eq!(corner(out.join("web/icon-512.png")), 0);
+    assert_eq!(corner(out.join("android/res/mipmap-xxxhdpi/ic_launcher_background.png")), 255);
+    assert_eq!(corner(out.join("android/res/mipmap-xxxhdpi/ic_launcher_foreground.png")), 0);
+    assert_eq!(Pixmap::load_png(out.join("android/res/mipmap-xxxhdpi/ic_launcher_monochrome.png")).unwrap().width(), 432);
+    assert!(std::fs::read_to_string(out.join("web/favicon.svg")).unwrap().contains("viewBox=\"99"));
+}
+
+#[test]
+fn only_the_wanted_files_are_exported() {
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("export-some");
+    let _ = std::fs::remove_dir_all(&out);
+    let run = kit(&["export", "examples/bus/icons/bus.svg", "--for", "windows,web", "--out", out.to_str().unwrap()]);
+    assert_eq!(run.code, 0, "{}", run.text);
+    let mut folders: Vec<_> = std::fs::read_dir(&out).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect();
+    folders.sort();
+    assert_eq!(folders, ["web", "windows"]);
+}
+
 #[test]
 fn entities_are_refused() {
     let folder = fresh("entities", "sign", "#ffffff");
