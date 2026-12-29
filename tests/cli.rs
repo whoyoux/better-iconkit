@@ -1,0 +1,149 @@
+//! Runs the real program, the way an agent does.
+#![allow(clippy::disallowed_types)]
+
+use resvg::tiny_skia::Pixmap;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+struct Run {
+    code: i32,
+    text: String,
+}
+
+fn kit(args: &[&str]) -> Run {
+    let out = Command::new(env!("CARGO_BIN_EXE_better-iconkit")).args(args).output().unwrap();
+    Run {
+        code: out.status.code().unwrap(),
+        text: format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)),
+    }
+}
+
+/// An empty folder with a fresh style in it.
+fn fresh(name: &str, kind: &str, tile: &str) -> PathBuf {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&folder);
+    let made = kit(&["init", folder.to_str().unwrap(), "--kind", kind, "--tile", tile, "--accent", "#ff9f0a"]);
+    assert_eq!(made.code, 0, "{}", made.text);
+    folder
+}
+
+fn sketch(folder: &Path, name: &str, inside: &str) -> String {
+    let path = folder.join("sketches").join(format!("{name}.svg"));
+    std::fs::write(&path, format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\">{inside}</svg>")).unwrap();
+    path.to_str().unwrap().to_string()
+}
+
+const BOX: &str = "<title>Box</title><rect x=\"300\" y=\"300\" width=\"424\" height=\"424\" rx=\"60\" fill=\"var(--main)\"/>";
+
+#[test]
+fn example_icons_look_like_the_approved_picture() {
+    let approved = Pixmap::load_png("assets/graphite.png").unwrap();
+    for (i, name) in ["better-tabs", "better-stats", "better-files", "awake", "snapped"].into_iter().enumerate() {
+        let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("example-{name}.png"));
+        let run = kit(&["render", &format!("examples/graphite/icons/{name}.svg"), "--size", "256", "--out", out.to_str().unwrap()]);
+        assert_eq!(run.code, 0, "{}", run.text);
+        let now = Pixmap::load_png(&out).unwrap();
+        let mut different = 0;
+        for y in 0..256 {
+            for x in 0..256 {
+                let (a, b) = (approved.pixel(i as u32 * 256 + x, y).unwrap(), now.pixel(x, y).unwrap());
+                let far = [(a.red(), b.red()), (a.green(), b.green()), (a.blue(), b.blue()), (a.alpha(), b.alpha())]
+                    .iter()
+                    .any(|(p, q)| p.abs_diff(*q) > 12);
+                different += i32::from(far);
+            }
+        }
+        assert!(different < 60, "{name}: {different} pixels changed");
+    }
+}
+
+#[test]
+fn approved_icons_pass_the_check() {
+    let run = kit(&["check", "--kit", "examples/graphite"]);
+    assert_eq!(run.code, 0, "{}", run.text);
+    assert_eq!(run.text.matches("nothing wrong found").count(), 5, "{}", run.text);
+}
+
+#[test]
+fn bad_drawings_are_caught() {
+    let folder = fresh("bad", "object", "#3d4046");
+    let cases = [
+        ("script", "<script>alert(1)</script>", "unsafe", 1),
+        ("handler", "<rect width=\"9\" height=\"9\" onload=\"x()\"/>", "unsafe", 1),
+        ("file", "<image href=\"file:///etc/passwd\"/>", "unsafe", 1),
+        ("web", "<use href=\"https://example.com/a.svg#b\"/>", "unsafe", 1),
+        ("words", "<text x=\"9\" y=\"9\">Hi</text>", "unsafe", 1),
+        ("css", "<rect width=\"9\" height=\"9\" style=\"fill:red\"/>", "unsafe", 1),
+        ("dangling", "<rect width=\"9\" height=\"9\" fill=\"url(#gone)\"/>", "unsafe", 1),
+        ("broken", "<rect", "broken-svg", 1),
+        ("colour", "<rect x=\"300\" y=\"300\" width=\"400\" height=\"400\" fill=\"#123456\"/>", "own-colour", 1),
+        ("name", "<rect x=\"300\" y=\"300\" width=\"400\" height=\"400\" fill=\"var(--gold)\"/>", "unknown-name", 1),
+        ("line", "<path d=\"M200 500H800\" stroke=\"var(--main)\" stroke-width=\"90\"/>", "vanishing-line", 1),
+        ("empty", "<title>Nothing</title>", "empty", 1),
+        ("outside", "<rect x=\"20\" y=\"300\" width=\"700\" height=\"400\" fill=\"var(--main)\"/>", "cut-off", 1),
+        ("dull", "<rect x=\"300\" y=\"300\" width=\"400\" height=\"400\" fill=\"var(--ink)\"/>", "low-contrast", 1),
+        ("sparkle", "<title>Magic sparkle</title><circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"var(--main)\"/>", "cliche", 0),
+        ("tiny", "<title>Dot</title><circle cx=\"512\" cy=\"512\" r=\"60\" fill=\"var(--main)\"/>", "too-small", 0),
+        ("aside", "<title>Dot</title><circle cx=\"400\" cy=\"512\" r=\"170\" fill=\"var(--main)\"/>", "off-centre", 0),
+        ("untitled", "<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"var(--main)\"/>", "no-idea", 0),
+    ];
+    for (name, inside, code, exit) in cases {
+        let run = kit(&["check", &sketch(&folder, name, inside), "--json"]);
+        assert!(run.text.contains(&format!("\"code\": \"{code}\"")), "{name} should report {code}: {}", run.text);
+        assert_eq!(run.code, exit, "{name}: {}", run.text);
+    }
+}
+
+#[test]
+fn entities_are_refused() {
+    let folder = fresh("entities", "sign", "#ffffff");
+    let path = folder.join("sketches/bomb.svg");
+    std::fs::write(&path, "<!DOCTYPE svg [<!ENTITY a \"aaaa\"><!ENTITY b \"&a;&a;\">]><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\"><title>&b;</title></svg>").unwrap();
+    let run = kit(&["check", path.to_str().unwrap(), "--json"]);
+    assert_eq!(run.code, 1);
+    assert!(run.text.contains("broken-svg"), "{}", run.text);
+}
+
+#[test]
+fn preview_draws_a_sheet_and_notices_repeated_ideas() {
+    for (kind, tile) in [("object", "#0a7d5a"), ("object", "#f4f5f7"), ("sign", "#ffffff"), ("sign", "#e0222c,#a80f1c")] {
+        let folder = fresh(&format!("preview-{kind}-{}", &tile[1..4]), kind, tile);
+        sketch(&folder, "a", BOX);
+        sketch(&folder, "b", BOX);
+        let run = kit(&["preview", "--kit", folder.to_str().unwrap()]);
+        assert_eq!(run.code, 0, "{}", run.text);
+        assert!(run.text.contains("nearly the same outline"), "{}", run.text);
+        assert!(Pixmap::load_png(folder.join("preview.png")).unwrap().width() > 500);
+        let check = kit(&["check", "--kit", folder.to_str().unwrap()]);
+        assert_eq!(check.code, 0, "{kind} on {tile}: {}", check.text);
+    }
+}
+
+#[test]
+fn approve_keeps_what_is_already_there() {
+    let folder = fresh("approve", "object", "#3d4046");
+    let good = sketch(&folder, "box-a", BOX);
+    let bad = sketch(&folder, "box-b", "<rect width=\"9\" height=\"9\" fill=\"red\"/>");
+    assert_eq!(kit(&["approve", &bad, "--as", "box"]).code, 2);
+    assert_eq!(kit(&["approve", &good, "--as", "../box"]).code, 2);
+    assert_eq!(kit(&["approve", &good, "--as", "box"]).code, 0);
+    assert_eq!(kit(&["approve", &good, "--as", "box"]).code, 2, "must not replace without being told");
+    assert_eq!(kit(&["approve", &good, "--as", "box", "--replace"]).code, 0);
+    let show = kit(&["show", "--kit", folder.to_str().unwrap()]);
+    assert!(show.text.contains("box (Box)"), "{}", show.text);
+    let again = kit(&["init", folder.to_str().unwrap(), "--kind", "sign", "--tile", "#fff", "--accent", "#f00"]);
+    assert_eq!(again.code, 2, "must not replace a style");
+}
+
+#[test]
+fn a_style_can_start_from_a_picture() {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("from");
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let png = folder.join("tabs.png");
+    kit(&["render", "examples/graphite/icons/better-tabs.svg", "--size", "512", "--out", png.to_str().unwrap()]);
+    let run = kit(&["init", folder.join("kit").to_str().unwrap(), "--kind", "object", "--from", png.to_str().unwrap()]);
+    assert_eq!(run.code, 0, "{}", run.text);
+    let style = std::fs::read_to_string(folder.join("kit/style.json")).unwrap();
+    assert!(style.contains("\"size\": 0.80"), "{style}");
+}

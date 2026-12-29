@@ -1,33 +1,23 @@
 {
   "name": "graphite",
+  "kind": "object",
+  "look": "One familiar thing, seen from the front, in white on graphite. Light comes from above. Orange on one part that matters.",
+  "canvas": 1024.0,
   "tile": {
     "size": 0.805,
-    "fill": [
-      "#3d4046",
-      "#16171a"
-    ],
+    "fill": ["#3d4046", "#16171a"],
     "rim": 0.22
   },
-  "main": [
-    "#ffffff",
-    "#dde1e7"
-  ],
-  "back": [
-    "#989ea8",
-    "#5d636d"
-  ],
-  "ink": [
-    "#2b2d32",
-    "#1b1c1f"
-  ],
+  "colors": {
+    "accent": ["#ffb545", "#f28500"],
+    "back": ["#989ea8", "#5d636d"],
+    "ink": ["#2b2d32", "#1b1c1f"],
+    "main": ["#ffffff", "#dde1e7"]
+  },
   "shadow": {
     "y": 14,
     "blur": 16,
     "opacity": 0.45
   },
-  "gap": 30,
-  "accent": [
-    "#ffb545",
-    "#f28500"
-  ]
+  "gap": 30.0
 }

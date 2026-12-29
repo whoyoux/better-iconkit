@@ -1,0 +1,37 @@
+[package]
+name = "better-iconkit"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Helps coding agents draw icons that look good"
+license = "MIT"
+repository = "https://github.com/whoyoux/better-iconkit"
+publish = false
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+# No system fonts, no raster images inside SVG files.
+resvg = { version = "0.51", default-features = false, features = ["fontdb"] }
+fontdb = { version = "0.24", default-features = false }
+roxmltree = "0.21"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+svgtypes = "0.16"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+disallowed_types = "deny"
+disallowed_methods = "deny"
+
+# Drawing is slow without this, even in tests.
+[profile.dev.package."*"]
+opt-level = 2

@@ -1,3 +1,6 @@
-<mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><rect x="342" y="392" width="490" height="410" rx="88" fill="#000"/></mask>
-<g mask="url(#gap)"><rect x="222" y="252" width="430" height="350" rx="60" fill="var(--back)"/><path d="M222 344V312A60 60 0 0 1 282 252H592A60 60 0 0 1 652 312V344Z" fill="#fff" fill-opacity=".28"/></g>
-<g filter="var(--shadow)"><rect x="372" y="422" width="430" height="350" rx="60" fill="var(--main)"/><path d="M372 516V482A60 60 0 0 1 432 422H742A60 60 0 0 1 802 482V516Z" fill="var(--accent)"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Two windows</title>
+  <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><rect x="342" y="392" width="490" height="410" rx="88" fill="#000"/></mask>
+  <g mask="url(#gap)"><rect x="222" y="252" width="430" height="350" rx="60" fill="var(--back)"/><path d="M222 344V312A60 60 0 0 1 282 252H592A60 60 0 0 1 652 312V344Z" fill="#fff" fill-opacity=".28"/></g>
+  <g filter="var(--shadow)"><rect x="372" y="422" width="430" height="350" rx="60" fill="var(--main)"/><path d="M372 516V482A60 60 0 0 1 432 422H742A60 60 0 0 1 802 482V516Z" fill="var(--accent)"/></g>
+</svg>

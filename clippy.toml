@@ -1,0 +1,7 @@
+# The program must never use the network or start other programs.
+disallowed-types = [
+  { path = "std::net::TcpStream", reason = "no network" },
+  { path = "std::net::TcpListener", reason = "no network" },
+  { path = "std::net::UdpSocket", reason = "no network" },
+  { path = "std::process::Command", reason = "no other programs" },
+]
