@@ -1,0 +1,33 @@
+{
+  "name": "graphite",
+  "tile": {
+    "size": 0.805,
+    "fill": [
+      "#3d4046",
+      "#16171a"
+    ],
+    "rim": 0.22
+  },
+  "main": [
+    "#ffffff",
+    "#dde1e7"
+  ],
+  "back": [
+    "#989ea8",
+    "#5d636d"
+  ],
+  "ink": [
+    "#2b2d32",
+    "#1b1c1f"
+  ],
+  "shadow": {
+    "y": 14,
+    "blur": 16,
+    "opacity": 0.45
+  },
+  "gap": 30,
+  "accent": [
+    "#ffb545",
+    "#f28500"
+  ]
+}

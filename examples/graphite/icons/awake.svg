@@ -1,0 +1,3 @@
+<g filter="var(--shadow)"><path d="M394 272C394 314 350 318 350 372V690C350 738 392 742 392 774A120 28 0 0 0 632 774C632 742 674 738 674 690V372C674 318 630 314 630 272Z" fill="var(--main)"/></g><ellipse cx="512" cy="272" rx="118" ry="30" fill="#fff"/><ellipse cx="512" cy="274" rx="96" ry="20" fill="var(--back)"/>
+<path d="M350 384A162 34 0 0 0 674 384V684A162 34 0 0 1 350 684Z" fill="var(--accent)"/>
+<path d="M556 454L440 584H508L482 680L592 550H526Z" fill="var(--main)" stroke="var(--main)" stroke-width="26" stroke-linejoin="round"/>

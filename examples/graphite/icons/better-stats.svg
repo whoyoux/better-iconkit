@@ -1,0 +1,4 @@
+<mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><circle cx="710" cy="330" r="92" fill="#000"/></mask>
+<g clip-path="url(#tile-clip)"><g mask="url(#gap)"><path d="M60 650C82 642 148 598 190 600C232 602 266 694 310 660C354 626 404 412 450 400C496 388 536 602 580 590C624 578 666 349 710 330C754 311 794 468 840 480C886 492 956 414 980 400V924H60Z" fill="var(--accent-fade)"/>
+<path d="M60 650C82 642 148 598 190 600C232 602 266 694 310 660C354 626 404 412 450 400C496 388 536 602 580 590C624 578 666 349 710 330C754 311 794 468 840 480C886 492 956 414 980 400" fill="none" stroke="var(--accent)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+<g filter="var(--shadow)"><circle cx="710" cy="330" r="62" fill="var(--main)"/></g>

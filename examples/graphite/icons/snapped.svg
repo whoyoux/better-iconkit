@@ -1,0 +1,2 @@
+<g filter="var(--shadow)"><path d="M254 410V318A64 64 0 0 1 318 254H410M614 254H706A64 64 0 0 1 770 318V410M770 614V706A64 64 0 0 1 706 770H614M410 770H318A64 64 0 0 1 254 706V614" fill="none" stroke="var(--main)" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="512" cy="512" r="146" fill="var(--main)"/></g><circle cx="512" cy="512" r="108" fill="var(--accent)"/>
