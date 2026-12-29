@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -46,6 +47,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: apple
       - run: cargo build --locked
       - run: bash scripts/apple.sh target/apple
       - uses: actions/upload-artifact@v4
@@ -53,3 +56,21 @@ jobs:
         with:
           name: apple-themes
           path: target/apple/themes
+
+  # Slow, so only by hand or on pull requests with the label "simulator".
+  simulator:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'simulator')
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: apple
+      - run: cargo build --locked
+      - run: bash scripts/simulator.sh target/simulator
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-simulator
+          path: target/simulator/home-*.png

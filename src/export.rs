@@ -259,13 +259,11 @@ fn android(icon: &Icon, style: &Style, to: &mut Folder) -> Result<()> {
     let back = Scene { frame: Frame::Adaptive, ..Scene::TILE };
     let front = Scene { frame: Frame::Adaptive, fill: false, behind: false, ..Scene::FULL };
     let bare = Scene { theme: Theme::Dark, shadow: false, ..front };
-    // How much of the layer the canvas covers. Beyond it the backdrop has nothing drawn.
-    let covered = 1.0 / (style.tile.size * 1.5);
     for (density, unit) in [("mdpi", 1.0), ("hdpi", 1.5), ("xhdpi", 2.0), ("xxhdpi", 3.0), ("xxxhdpi", 4.0)] {
         let size = |dp: f32| (dp * unit) as u32;
         let folder = format!("res/mipmap-{density}");
         to.png(&format!("{folder}/ic_launcher.png"), &icon.render(style, ROUND, size(48.0))?)?;
-        to.png(&format!("{folder}/ic_launcher_background.png"), &stretch(&icon.render(style, back, size(108.0))?, covered))?;
+        to.png(&format!("{folder}/ic_launcher_background.png"), &stretch(&icon.render(style, back, size(108.0))?))?;
         to.png(&format!("{folder}/ic_launcher_foreground.png"), &icon.render(style, front, size(108.0))?)?;
         to.png(&format!("{folder}/ic_launcher_monochrome.png"), &sheet::stencil(&icon.render(style, bare, size(108.0))?))?;
     }
@@ -273,13 +271,13 @@ fn android(icon: &Icon, style: &Style, to: &mut Folder) -> Result<()> {
     to.png("play-store-512.png", &icon.render(style, SQUARE, 512)?)
 }
 
-/// Repeats the outermost pixels of the covered middle up to the edge.
-fn stretch(picture: &Pixmap, covered: f32) -> Pixmap {
+/// A backdrop may end right at the tile, which is the middle two thirds. Repeats its outermost pixels up to the edge.
+fn stretch(picture: &Pixmap) -> Pixmap {
     let n = picture.width();
-    let free = ((1.0 - covered).max(0.0) / 2.0 * n as f32).ceil() as u32;
+    let free = n.div_ceil(6) + 1;
     let source = picture.pixels().to_vec();
     let mut out = picture.clone();
-    let inside = |v: u32| if free == 0 { v } else { v.clamp(free + 1, n - free - 2) };
+    let inside = |v: u32| v.clamp(free, n - 1 - free);
     for (i, p) in out.pixels_mut().iter_mut().enumerate() {
         let (x, y) = (i as u32 % n, i as u32 / n);
         *p = source[(inside(y) * n + inside(x)) as usize];

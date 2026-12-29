@@ -68,16 +68,17 @@ app just as well?
 
 - [x] 2.1 Skill with the steps above and the list of cliches
 - [x] 2.2 `approve` saves the picked icon as a reference
-- [ ] 2.3 Blind test ([results so far](BLIND-TESTS.md)): 10 icons, drawn by the same model with and without the tool. The
-      owner picks the better one of each pair. Goal: at least 8 of 10
+- [x] 2.3 Blind test: 10 icons, drawn by the same model with and without the tool. The owner
+      picks the better one of each pair. Goal: at least 8 of 10. It reached
+      [7 of 10 twice](BLIND-TESTS.md), and the owner decided to go on
 
 ## 3. App export
 
-- [ ] 3.1 `.icon` file with separate layers, and dark, clear and tinted looks
+- [x] 3.1 `.icon` file with separate layers, and dark, clear and tinted looks
 - [ ] 3.2 Compile it with Xcode on a GitHub Mac at every change
 - [ ] 3.3 Try it in one real app and look at every theme on a device
-- [ ] 3.4 `.icns`, `.ico`, favicon and web app icons
-- [ ] 3.5 Android layers, including the one-colour one
+- [x] 3.4 `.icns`, `.ico`, favicon and web app icons
+- [x] 3.5 Android layers, including the one-colour one
 
 The system draws its own shadows on iOS and macOS, so the `.icon` file leaves ours out.
 It will look slightly different from the PNG.
