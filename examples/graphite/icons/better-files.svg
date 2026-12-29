@@ -1,4 +1,7 @@
-<path d="M212 344A60 60 0 0 1 272 284H418A60 60 0 0 1 462 303L498 342H752A60 60 0 0 1 812 402V600H212Z" fill="var(--back)"/>
-<rect x="262" y="396" width="500" height="300" rx="34" fill="var(--accent)"/>
-<g filter="var(--shadow)"><path d="M212 540A60 60 0 0 1 272 480H752A60 60 0 0 1 812 540V700A64 64 0 0 1 748 764H276A64 64 0 0 1 212 700Z" fill="var(--main)"/></g>
-<path d="M362 574L416 622L362 670M464 670H560" fill="none" stroke="var(--ink)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Folder with a prompt</title>
+  <path d="M212 344A60 60 0 0 1 272 284H418A60 60 0 0 1 462 303L498 342H752A60 60 0 0 1 812 402V600H212Z" fill="var(--back)"/>
+  <rect x="262" y="396" width="500" height="300" rx="34" fill="var(--accent)"/>
+  <g filter="var(--shadow)"><path d="M212 540A60 60 0 0 1 272 480H752A60 60 0 0 1 812 540V700A64 64 0 0 1 748 764H276A64 64 0 0 1 212 700Z" fill="var(--main)"/></g>
+  <path d="M362 574L416 622L362 670M464 670H560" fill="none" stroke="var(--ink)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

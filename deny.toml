@@ -1,0 +1,14 @@
+# Fails the build when a library that can use the network gets in.
+[bans]
+multiple-versions = "allow"
+deny = [
+  "curl", "hyper", "isahc", "mio", "native-tls", "openssl", "quinn", "reqwest", "rustls",
+  "socket2", "surf", "tokio", "tungstenite", "ureq", "minreq", "attohttpc",
+]
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "Unicode-3.0", "Zlib", "ISC", "0BSD", "Unlicense"]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

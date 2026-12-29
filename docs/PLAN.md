@@ -10,7 +10,7 @@ Tasks are in order. Take the first unchecked one. The reasons behind the rules a
 | 3. App export | iPhone, iPad and Mac with all themes, then Android, Windows and web |
 | 4. Website icons | Small line icons that match the ones a project already has |
 | 5. Many icons | Long lists and families that stay consistent |
-| 6. Release | Safe install on Windows, macOS and Linux |
+| 6. Release | Safe install on Windows, macOS and Linux, from npm or GitHub |
 
 Stage 2 decides the rest. If icons made with the tool do not clearly win the blind
 test, fix the rules before going on.
@@ -37,16 +37,17 @@ icons/awake.svg   only the drawing, with names such as var(--accent) for colours
 Change one value in `style.json` and every icon changes. A style can live in a project
 or in one shared folder on the computer.
 
-Ready styles to begin with: **object** (the graphite example), **sign** (flat, one
-unusual shape) and **line** (small website icons). The user can ask for a new style or
-have one based on an existing icon.
+There are two kinds of style: **object** (a thing with light and material, like the
+graphite example) and **sign** (flat, one unusual shape). Each app picks its own
+background and accent, so icons made with the tool do not all look the same. A third
+kind, **line**, comes with the website icons.
 
 ## What gets checked
 
 **Faults** must be fixed: broken SVG, scripts, links to other files, live text, colours
 outside the style, drawing cut off at the edge, too little contrast.
 
-**Warnings** need a reason: more than 4 main colours, a drawing that covers under 12%
+**Warnings** need a reason: more than 5 main colours, a drawing that covers under 12%
 of the canvas, detail lost at 16 px, a known cliche.
 
 **Questions** for the agent, best answered by a second agent that does not know the
@@ -55,17 +56,17 @@ app just as well?
 
 ## 1. Core
 
-- [ ] 1.1 Rust program that reads a style and an icon and renders PNG files
-- [ ] 1.2 The five icons in `examples/graphite` look the same as `assets/graphite.png`
-- [ ] 1.3 `preview`: one sheet with sizes, silhouette and themes
-- [ ] 1.4 `check`: faults and warnings, each with what to do about it
-- [ ] 1.5 `style new` and `style from <icon>`
-- [ ] 1.6 Tests on Windows, macOS and Linux, and a check that blocks network libraries
+- [x] 1.1 Rust program that reads a style and an icon and renders PNG files
+- [x] 1.2 The five icons in `examples/graphite` look the same as `assets/graphite.png`
+- [x] 1.3 `preview`: one sheet with sizes, silhouette and themes
+- [x] 1.4 `check`: faults and warnings, each with what to do about it
+- [x] 1.5 `init`, with a new style or one taken from a picture of an icon
+- [x] 1.6 Tests on Windows, macOS and Linux, and a check that blocks network libraries
 
 ## 2. Skill
 
-- [ ] 2.1 Skill with the steps above and the list of cliches
-- [ ] 2.2 `approve` saves the picked icon as a reference
+- [x] 2.1 Skill with the steps above and the list of cliches
+- [x] 2.2 `approve` saves the picked icon as a reference
 - [ ] 2.3 Blind test: 10 icons, drawn by the same model with and without the tool. The
       owner picks the better one of each pair. Goal: at least 8 of 10
 
@@ -93,7 +94,16 @@ It will look slightly different from the PNG.
 
 ## 6. Release
 
+Two ways to get it, both with the same files built by GitHub from a version tag:
+
+- **npm:** `npm install -g better-iconkit`, for people who have Node. One small package
+  that pulls in the program for the right system. No install scripts.
+- **GitHub Releases:** a file to download by hand.
+
 - [ ] 6.1 GitHub builds the files, with checksums and proof of where they come from
-- [ ] 6.2 Short installer without administrator rights, and an uninstall command
-- [ ] 6.3 `setup` lists the files it will add, asks, then adds the skill
+- [ ] 6.2 npm packages for each system, published from GitHub with provenance
+- [ ] 6.3 `setup` lists the files it will add, asks, then adds the skill. It can also
+      remove them
 - [ ] 6.4 Signed and notarized for macOS
+
+Homebrew and winget can follow if people ask for them.
