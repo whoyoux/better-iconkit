@@ -75,8 +75,10 @@ app just as well?
 ## 3. App export
 
 - [x] 3.1 `.icon` file with separate layers, and dark, clear and tinted looks
-- [ ] 3.2 Compile it with Xcode on a GitHub Mac at every change
-- [ ] 3.3 Try it in one real app and look at every theme on a device
+- [x] 3.2 Compile it with Xcode on a GitHub Mac at every change, and draw all six looks with
+      Apple's own program
+- [ ] 3.3 Try it in one real app and look at every theme on a device. So far a small test app
+      on an iPhone simulator shows the normal look
 - [x] 3.4 `.icns`, `.ico`, favicon and web app icons
 - [x] 3.5 Android layers, including the one-colour one
 

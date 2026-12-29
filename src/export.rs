@@ -110,6 +110,7 @@ fn is_empty(picture: &Pixmap) -> bool {
 /// the groups, the light on the edges, and the clear and tinted looks.
 fn apple(icon: &Icon, style: &Style, to: &mut Folder) -> Result<()> {
     let layer = |theme, drawing, behind| Scene { theme, frame: Frame::Square, fill: false, behind, drawing, shadow: false };
+    let light_of = sheet::relative_light(&icon.render(style, layer(Theme::Dark, Part::All, false), 256)?);
     let mut groups = Vec::new();
     // Groups go from front to back.
     for i in (0..icon.depth()).rev() {
@@ -125,7 +126,7 @@ fn apple(icon: &Icon, style: &Style, to: &mut Folder) -> Result<()> {
             to.png(&format!("AppIcon.icon/Assets/{name}-dark.png"), &dark)?;
             images.push(json!({ "appearance": "dark", "value": format!("{name}-dark.png") }));
         }
-        to.png(&format!("AppIcon.icon/Assets/{name}-mono.png"), &sheet::mono(&dark))?;
+        to.png(&format!("AppIcon.icon/Assets/{name}-mono.png"), &sheet::mono(&dark, &light_of))?;
         images.push(json!({ "appearance": "tinted", "value": format!("{name}-mono.png") }));
         groups.push(json!({
             "layers": [{ "name": name, "image-name-specializations": images, "glass": style.kind == Kind::Sign }],

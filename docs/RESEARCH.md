@@ -71,7 +71,11 @@ A familiar symbol drawn flat is neither. That is the most common kind of slop.
   [description by others](https://github.com/giginet/apple-icon-composer-skill), which
   also covers what Icon Composer 2 added.
 - Groups go from front to back. A value can differ by look: `dark`, or `tinted`, which
-  also stands for the clear looks.
+  also stands for the clear looks. The pictures from Icon Composer confirm it.
+- Measured on those pictures: clear light draws black like the grey of the tile and white as
+  white, evenly in between. So the lightness must be worked out for the whole drawing, not
+  for each layer, and mostly bright drawings need a little more contrast.
+- A simulator can only switch the wallpaper to dark from the command line, not the icons.
 - Icon Composer has a command, `ictool`, that draws a file in each of the six looks. Our
   Mac check uses it, because it is the same drawing code the system has.
 

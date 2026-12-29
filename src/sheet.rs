@@ -110,16 +110,21 @@ fn lightness(c: tiny_skia::ColorU8) -> f32 {
     Color(c.red(), c.green(), c.blue()).lab().l
 }
 
-/// The lightness of each pixel, with the lightest part of the drawing as 1.
-fn relative_light(drawing: &Pixmap) -> impl Fn(tiny_skia::ColorU8) -> f32 {
-    let brightest = drawing.pixels().iter().filter(|p| p.alpha() > 200).map(|p| lightness(p.demultiply())).fold(0.2, f32::max);
-    move |c| (lightness(c) / brightest).min(1.0)
+/// How light a colour is within a whole drawing, with its lightest part as 1. The clear looks of iOS draw everything
+/// between the grey of the tile and white, so a drawing that is mostly bright gets more contrast. A dark one keeps
+/// its light.
+pub fn relative_light(whole: &Pixmap) -> impl Fn(tiny_skia::ColorU8) -> f32 + use<> {
+    let solid: Vec<f32> = whole.pixels().iter().filter(|p| p.alpha() > 200).map(|p| lightness(p.demultiply())).collect();
+    let brightest = solid.iter().copied().fold(0.2, f32::max);
+    let average = solid.iter().sum::<f32>() / solid.len().max(1) as f32 / brightest;
+    let contrast = (0.7f32.ln() / average.clamp(0.01, 0.99).ln()).clamp(1.0, 1.6);
+    move |c| (lightness(c) / brightest).min(1.0).powf(contrast)
 }
 
-/// Only light and dark, for looks where the system picks the colour.
-pub fn mono(drawing: &Pixmap) -> Pixmap {
-    let light = relative_light(drawing);
-    recolor(drawing, |c| {
+/// Only light and dark, for looks where the system picks the colour. `light` comes from the whole drawing, so that
+/// its layers stay as different as they were.
+pub fn mono(layer: &Pixmap, light: impl Fn(tiny_skia::ColorU8) -> f32) -> Pixmap {
+    recolor(layer, |c| {
         let v = (255.0 * light(c)) as u8;
         tiny_skia::ColorU8::from_rgba(v, v, v, c.alpha())
     })

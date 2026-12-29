@@ -232,6 +232,16 @@ fn the_apple_file_names_exactly_the_pictures_it_has() {
 }
 
 #[test]
+fn layers_stay_different_without_colour() {
+    let assets = exported("examples/graphite/icons/better-tabs.svg", "without-colour").join("apple/AppIcon.icon/Assets");
+    let [behind, front] = ["layer-1-mono.png", "layer-2-mono.png"].map(|file| {
+        let picture = Pixmap::load_png(assets.join(file)).unwrap();
+        picture.pixels().iter().filter(|p| p.alpha() == 255).map(|p| p.red()).max().unwrap()
+    });
+    assert!(front > 240 && behind < 200, "The window behind is {behind}, the one in front {front}");
+}
+
+#[test]
 fn exported_files_are_whole() {
     let out = exported("examples/stars/icons/stars.svg", "whole");
     let bytes = std::fs::read(out.join("mac/stars.icns")).unwrap();

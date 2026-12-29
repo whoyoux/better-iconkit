@@ -162,7 +162,8 @@ use `render <icon> --out <app>.png`, with `--size` and `--theme dark` or `tinted
 On iPhone and Mac every shape with `filter="var(--shadow)"` directly inside `<svg>` floats
 on its own layer, up to three. The clear and tinted looks only keep light and dark, so the
 main thing must differ from its details in brightness, not only in colour. The preview shows
-this as "Tinted". The dark theme is a guess. If it looks wrong, set it in `style.json`:
+this as "Tinted". Draw a shadow on the ground nearly black and put it in the backdrop, or it
+turns into a glow on dark tiles. The dark theme is a guess. If it looks wrong, set it in `style.json`:
 `"dark": {"tile": ["#1c2b27", "#0b1412"], "colors": {"main": ["#f2f2f2"]}}`.
 
 ## A family or a long list

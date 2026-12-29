@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds a tiny app with each example icon, puts the apps on the home screen of an iPhone simulator
-# and takes a picture of it in light and dark. Needs a Mac with Xcode 26 or newer.
+# and takes a picture of it. Dark, clear and tinted icons can only be chosen by hand there, scripts/apple.sh draws
+# those. Needs a Mac with Xcode 26 or newer.
 # Usage: scripts/simulator.sh <folder>
 set -euo pipefail
 
@@ -54,8 +55,4 @@ for app in "$out"/*.app; do xcrun simctl install "$phone" "$app"; done
 xcrun simctl launch "$phone" dev.better-iconkit.stars
 sleep 3
 xcrun simctl terminate "$phone" dev.better-iconkit.stars
-for look in light dark; do
-  xcrun simctl ui "$phone" appearance "$look"
-  sleep 4
-  xcrun simctl io "$phone" screenshot "$out/home-$look.png"
-done
+xcrun simctl io "$phone" screenshot "$out/home.png"

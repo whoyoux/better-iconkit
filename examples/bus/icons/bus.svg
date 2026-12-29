@@ -84,7 +84,7 @@
 <path d="M284 300 C284 218 312 186 396 180 C470 176 554 176 628 180 C712 186 740 218 740 300 L746 700 C746 742 738 764 716 772 H308 C286 764 278 742 278 700 Z"/>
 </clipPath>
 </defs>
-<ellipse cx="512" cy="824" rx="270" ry="20" fill="#8a3a00" opacity=".55" filter="url(#b14)"/>
+<g id="backdrop"><ellipse cx="512" cy="824" rx="270" ry="20" fill="#2a1000" opacity=".55" filter="url(#b14)"/></g>
 <rect x="316" y="740" width="90" height="88" rx="20" fill="url(#tyre)" />
 <rect x="328" y="776" width="7" height="48" rx="3" fill="#07080b" />
 <rect x="346" y="776" width="7" height="48" rx="3" fill="#07080b" />

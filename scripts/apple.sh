@@ -17,6 +17,10 @@ compile() { # <icon> <folder> <platform> <device>...
     --output-partial-info-plist "$to/info.plist" --output-format human-readable-text \
     --errors --warnings --notices >"$to/log.txt" 2>&1 || { cat "$to/log.txt"; return 1; }
   xcrun assetutil --info "$to/Assets.car" >"$to/contents.json"
+  # One stack of layers for each look: light, dark and tinted.
+  local looks
+  looks=$(grep -c '"AssetType" : "IconImageStack"' "$to/contents.json" || true)
+  [ "$looks" = 3 ] || { echo "$icon for $platform has $looks looks, not 3"; cat "$to/log.txt"; return 1; }
 }
 
 one() {
@@ -28,12 +32,6 @@ one() {
   iconutil -c iconset "$dir/mac/$name.icns" -o "$dir/$name.iconset"
   compile "$icon" "$dir/ios" iphoneos iphone ipad
   compile "$icon" "$dir/macos" macosx mac
-  if [ "$name" = stars ]; then
-    for part in ios macos; do
-      echo "== $part"; ls -la "$dir/$part"; cat "$dir/$part/log.txt" "$dir/$part/info.plist"
-      grep -E '"(AssetType|Name|Appearance|RenditionName)"' "$dir/$part/contents.json" | sort | uniq -c
-    done
-  fi
   for theme in Default Dark ClearLight ClearDark TintedLight TintedDark; do
     "$ictool" "$icon" --export-image --output-file "$out/themes/$name-ios-$theme.png" \
       --platform iOS --rendition "$theme" --width 256 --height 256 --scale 1
