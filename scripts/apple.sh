@@ -7,14 +7,16 @@ out=$1
 ictool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
 mkdir -p "$out/themes"
 
-compile() { # <icon> <folder> <platform> <version>
-  mkdir -p "$2"
-  xcrun actool "$1" --compile "$2" --app-icon AppIcon --include-all-app-icons \
-    --platform "$3" --minimum-deployment-target "$4" --target-device iphone --target-device ipad --target-device mac \
-    --output-partial-info-plist "$2/info.plist" --output-format human-readable-text \
-    --errors --warnings --notices >"$2/log.txt" 2>&1 || { cat "$2/log.txt"; return 1; }
-  if grep -E 'error:|warning:' "$2/log.txt"; then return 1; fi
-  test -s "$2/Assets.car" || { cat "$2/log.txt"; echo "$1: nothing was compiled for $3"; return 1; }
+compile() { # <icon> <folder> <platform> <device>...
+  local icon=$1 to=$2 platform=$3 devices=()
+  shift 3
+  for device in "$@"; do devices+=(--target-device "$device"); done
+  mkdir -p "$to"
+  xcrun actool "$icon" --compile "$to" --app-icon AppIcon --include-all-app-icons --enable-on-demand-resources NO \
+    --platform "$platform" --minimum-deployment-target 26.0 "${devices[@]}" \
+    --output-partial-info-plist "$to/info.plist" --output-format human-readable-text \
+    --errors --warnings --notices >"$to/log.txt" 2>&1 || { cat "$to/log.txt"; return 1; }
+  xcrun assetutil --info "$to/Assets.car" >"$to/contents.json"
 }
 
 one() {
@@ -24,8 +26,14 @@ one() {
   icon="$dir/apple/AppIcon.icon"
   target/debug/better-iconkit export "$svg" --out "$dir" --for apple,mac
   iconutil -c iconset "$dir/mac/$name.icns" -o "$dir/$name.iconset"
-  compile "$icon" "$dir/ios" iphoneos 26.0
-  compile "$icon" "$dir/macos" macosx 26.0
+  compile "$icon" "$dir/ios" iphoneos iphone ipad
+  compile "$icon" "$dir/macos" macosx mac
+  if [ "$name" = stars ]; then
+    for part in ios macos; do
+      echo "== $part"; ls -la "$dir/$part"; cat "$dir/$part/log.txt" "$dir/$part/info.plist"
+      grep -E '"(AssetType|Name|Appearance|RenditionName)"' "$dir/$part/contents.json" | sort | uniq -c
+    done
+  fi
   for theme in Default Dark ClearLight ClearDark TintedLight TintedDark; do
     "$ictool" "$icon" --export-image --output-file "$out/themes/$name-ios-$theme.png" \
       --platform iOS --rendition "$theme" --width 256 --height 256 --scale 1

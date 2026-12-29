@@ -66,10 +66,14 @@ A familiar symbol drawn flat is neither. That is the most common kind of slop.
 - Layers must be separate, without the rounded mask, shadows or highlights. The
   system adds those. A file has at most four groups of layers.
 - The file is a folder with `icon.json` and the layers, so it can be written on any
-  system. Apple does not document `icon.json`. Known fields come from
-  [real files](https://github.com/peterpoliwoda/icon-composer-template), and
-  [one report](https://applore.app/blog/icon-composer-guide) says a file made without
-  a Mac compiles in Xcode.
+  system. Apple does not document `icon.json`. The fields come from
+  [real files](https://github.com/peterpoliwoda/icon-composer-template) and a
+  [description by others](https://github.com/giginet/apple-icon-composer-skill), which
+  also covers what Icon Composer 2 added.
+- Groups go from front to back. A value can differ by look: `dark`, or `tinted`, which
+  also stands for the clear looks.
+- Icon Composer has a command, `ictool`, that draws a file in each of the six looks. Our
+  Mac check uses it, because it is the same drawing code the system has.
 
 ## Android
 
