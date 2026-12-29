@@ -8,9 +8,9 @@ result at real sizes, and points out what is wrong until the icon holds up.
 
 <img src="assets/graphite.png" width="640" alt="Five icons in one style: two windows, a chart line, a folder, a drink can and a camera frame">
 
-**Status:** early. It works from source, there is no release yet. In two
-[blind tests](docs/BLIND-TESTS.md) it did not beat the same model without it, so the
-rules are being reworked. See the
+**Status:** early. It works from source, there is no release yet. In
+[blind tests](docs/BLIND-TESTS.md) against the same model without it, it won 4, 4 and then
+7 of 10 pairs. The goal is 8. See the
 [plan](docs/PLAN.md) and the [research behind the rules](docs/RESEARCH.md).
 
 ## Try it

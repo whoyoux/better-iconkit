@@ -103,6 +103,10 @@ real thing? Fix that, or replace the idea.
 Show the preview. Say in one line what each shows, name its weak side, recommend one, and
 say that the one they pick gets finished next.
 
+Recommend the calmest one that still says what the app does, not the one with the most to
+look at. It is easy to fall for the sketch that took the most work. The finish adds the
+richness later, a busy outline stays busy.
+
 ## 6. Finish it
 
 This is what sets a designed icon apart from clip art, so **spend most of your effort

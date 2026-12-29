@@ -3,6 +3,23 @@
 The same model draws the same icons with and without the tool. The owner picks the
 better one of each pair without knowing which is which. Goal: at least 8 of 10.
 
+## 3. 2026-12-29: 7 of 10
+
+Better, but one short of the goal, so not passed.
+
+**Won** (7): plants, packing, piano, scanner, rain, fishing, voice notes. They now have as
+many shapes and gradients as the other side, or more.
+
+**Lost** (3): a dog in a vet cone against a paw, a tomato timer against a plain dial, a
+dripper on a jug against a one-piece glass coffee maker. For the last two the agent had a
+simpler sketch, close to the one that won, and dropped it for the busier one.
+
+**Changed:** the skill recommends the calmest sketch that still says what the app does.
+
+**Keep in mind:** in real use a person picks from three sketches. Here the agent picks
+alone. Ten pairs and one judge are also few: 7 and 8 of 10 are hardly different. Repeating
+the test until it passes would prove little, so every result is listed here.
+
 ## 2. 2026-12-29: 4 of 10
 
 Not passed. The ideas were better this time, the drawing was not.
