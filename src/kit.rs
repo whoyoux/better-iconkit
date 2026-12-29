@@ -24,9 +24,7 @@ impl Kit {
             let near_icon = icon
                 .and_then(|i| std::path::absolute(i).ok())
                 .and_then(|i| i.ancestors().skip(1).take(3).find(|p| has_style(p)).map(Path::to_path_buf));
-            near_icon
-                .or_else(|| [here.clone(), here.join(FOLDER)].into_iter().find(|p| has_style(p)))
-                .with_context(|| format!("There is no style yet. Make one with: better-iconkit init --kind object --tile \"#…\" --accent \"#…\" (creates {FOLDER}/)"))?
+            near_icon.or_else(|| [here.clone(), here.join(FOLDER)].into_iter().find(|p| has_style(p))).with_context(|| no_style(&here))?
         };
         let style = Style::load(&root.join("style.json"))?;
         Ok(Kit { root, style })
@@ -55,11 +53,8 @@ impl Kit {
         self.approved()?.into_iter().filter(Icon::can_render).map(|i| Ok((i.name.clone(), measure(&i, &self.style)?))).collect()
     }
 
-    /// Paths as given, or every sketch (or approved icon) when none are given.
-    pub fn pick(&self, paths: &[PathBuf]) -> Result<Vec<Icon>> {
-        if !paths.is_empty() {
-            return paths.iter().map(|p| self.load(p)).collect();
-        }
+    /// Every sketch, or every approved icon when there are no sketches.
+    pub fn all(&self) -> Result<Vec<Icon>> {
         for folder in ["sketches", "icons"] {
             let files = svg_files(&self.root.join(folder));
             if !files.is_empty() {
@@ -67,6 +62,25 @@ impl Kit {
             }
         }
         bail!("There are no icons in {} yet. Save a sketch in its sketches folder", self.root.display())
+    }
+
+    /// Icons grouped by the folder they belong to, so each is drawn in its own style.
+    pub fn gather(given: Option<&Path>, paths: &[PathBuf]) -> Result<Vec<(Kit, Vec<Icon>)>> {
+        if paths.is_empty() {
+            let kit = Kit::find(given, None)?;
+            let icons = kit.all()?;
+            return Ok(vec![(kit, icons)]);
+        }
+        let mut groups: Vec<(Kit, Vec<Icon>)> = Vec::new();
+        for path in paths {
+            let kit = Kit::find(given, Some(path))?;
+            let icon = kit.load(path)?;
+            match groups.iter_mut().find(|(k, _)| k.root == kit.root) {
+                Some((_, icons)) => icons.push(icon),
+                None => groups.push((kit, vec![icon])),
+            }
+        }
+        Ok(groups)
     }
 
     /// Moves a sketch the user picked to the approved icons.
@@ -81,5 +95,21 @@ impl Kit {
         std::fs::create_dir_all(self.root.join("icons"))?;
         std::fs::copy(sketch, &target).with_context(|| format!("Cannot copy {}", sketch.display()))?;
         Ok(target)
+    }
+}
+
+fn no_style(here: &Path) -> String {
+    let mut near: Vec<String> = std::fs::read_dir(here)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().join("style.json").is_file())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    near.sort();
+    if near.is_empty() {
+        format!("There is no style yet. Make one with: better-iconkit init --kind object --tile \"#…\" --accent \"#…\" (creates {FOLDER}/)")
+    } else {
+        format!("Which style? Add --kit with one of these folders: {}", near.join(", "))
     }
 }

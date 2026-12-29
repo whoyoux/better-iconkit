@@ -61,7 +61,7 @@ fn example_icons_look_like_the_approved_picture() {
 fn approved_icons_pass_the_check() {
     let run = kit(&["check", "--kit", "examples/graphite"]);
     assert_eq!(run.code, 0, "{}", run.text);
-    assert_eq!(run.text.matches("nothing wrong found").count(), 5, "{}", run.text);
+    assert_eq!(run.text.matches("no technical faults").count(), 5, "{}", run.text);
 }
 
 #[test]
@@ -105,6 +105,23 @@ fn the_tile_light_is_only_in_the_normal_theme() {
         let svg = std::fs::read_to_string(&out).unwrap();
         assert_eq!(svg.contains("kit.glow"), lit, "{theme}");
     }
+}
+
+#[test]
+fn icons_from_two_folders_keep_their_own_styles() {
+    let (one, two) = (fresh("two-a", "object", "#3b82f6"), fresh("two-b", "object", "#12b886"));
+    let style = std::fs::read_to_string(two.join("style.json")).unwrap();
+    std::fs::write(two.join("style.json"), style.replace("\"ink\"", "\"mane\": [\"#332200\"], \"ink\"")).unwrap();
+    let a = sketch(&one, "a", BOX);
+    let b = sketch(&two, "b", &BOX.replace("--main", "--mane"));
+    let run = kit(&["check", &a, &b]);
+    assert_eq!(run.text.matches("no technical faults").count(), 2, "{}", run.text);
+    let out = one.join("both.png");
+    let run = kit(&["preview", &a, &b, "--out", out.to_str().unwrap()]);
+    assert_eq!(run.code, 0, "{}", run.text);
+    let picture = Pixmap::load_png(&out).unwrap();
+    let has = |r, g, b| picture.pixels().iter().any(|p| (p.red(), p.green(), p.blue()) == (r, g, b));
+    assert!(has(0x33, 0x22, 0x00), "the second icon lost its own colour");
 }
 
 #[test]

@@ -122,30 +122,35 @@ pub fn tinted(icon: &Icon, style: &Style, size: u32) -> Result<Pixmap> {
     Ok(out)
 }
 
+/// An icon and the style it belongs to.
+pub type Item<'a> = (&'a Icon, &'a Style);
+
 /// A, B, … Z, then plain numbers.
 pub fn letter(i: usize) -> String {
     if i < 26 { char::from(b'A' + i as u8).to_string() } else { (i + 1).to_string() }
 }
 
 /// A few icons in full detail, with the approved ones below for comparison.
-pub fn detailed(icons: &[Icon], approved: &[Icon], style: &Style) -> Result<Pixmap> {
+pub fn detailed(icons: &[Item], approved: &[Item]) -> Result<Pixmap> {
     let columns = icons.len().max(1) as i32;
     let per_row = if icons.len() == 1 { 10 } else { ((columns * COLUMN) / 104) as usize };
     let approved_rows = approved.len().div_ceil(per_row) as i32;
-    let height = 830 + if approved.is_empty() { 0 } else { 50 + approved_rows * 124 };
+    let height = 846 + if approved.is_empty() { 0 } else { 50 + approved_rows * 124 };
     let mut page = Page::new((columns * COLUMN + EDGE).max(if icons.len() == 1 { 2 * EDGE + COLUMN + LARGE } else { 0 }), height)?;
     // One icon alone also gets a large picture, to see how the parts meet.
-    if let [icon] = icons {
+    if let [(icon, style)] = icons {
         page.put(&icon.render(style, Scene::FULL, LARGE as u32)?, EDGE + COLUMN, 20);
     }
-    for (i, icon) in icons.iter().enumerate() {
+    for (i, (icon, style)) in icons.iter().enumerate() {
         let x = EDGE + i as i32 * COLUMN;
         page.text(x, 36, 20, TEXT, &format!("{}  {}", letter(i), icon.name));
-        page.text(x, 58, 13, QUIET, &clip(icon.title.as_deref().unwrap_or("(no idea written down)"), 40));
-        page.put(&icon.render(style, Scene::FULL, 256)?, x + 4, 68);
+        for (line, text) in wrap(icon.title.as_deref().unwrap_or("(no idea written down)"), 40).iter().enumerate() {
+            page.text(x, 58 + 16 * line as i32, 13, QUIET, text);
+        }
+        page.put(&icon.render(style, Scene::FULL, 256)?, x + 4, 84);
 
-        page.text(x, 350, 13, QUIET, "Real sizes: 64, 32, 16 px");
-        for (dark, y) in [(false, 360), (true, 444)] {
+        page.text(x, 366, 13, QUIET, "Real sizes: 64, 32, 16 px");
+        for (dark, y) in [(false, 376), (true, 460)] {
             page.band(x, y, 264, 76, if dark { NIGHT } else { Color(255, 255, 255) });
             let mut at = x + 16;
             for size in [64, 32, 16] {
@@ -153,21 +158,21 @@ pub fn detailed(icons: &[Icon], approved: &[Icon], style: &Style) -> Result<Pixm
                 at += size as i32 + 28;
             }
         }
-        page.text(x, 548, 13, QUIET, "Enlarged: 32 px and 16 px");
-        page.put(&enlarge(&icon.render(style, Scene::FULL, 32)?, 4)?, x, 558);
-        page.put(&enlarge(&icon.render(style, Scene::FULL, 16)?, 8)?, x + 136, 558);
+        page.text(x, 564, 13, QUIET, "Enlarged: 32 px and 16 px");
+        page.put(&enlarge(&icon.render(style, Scene::FULL, 32)?, 4)?, x, 574);
+        page.put(&enlarge(&icon.render(style, Scene::FULL, 16)?, 8)?, x + 136, 574);
 
-        page.text(x, 716, 13, QUIET, "Outline");
-        page.text(x + 92, 716, 13, QUIET, "Dark");
-        page.text(x + 184, 716, 13, QUIET, "Tinted");
-        page.put(&silhouette(icon, style, 84)?, x, 726);
-        page.put(&icon.render(style, Scene::DARK, 84)?, x + 92, 726);
-        page.put(&tinted(icon, style, 84)?, x + 184, 726);
+        page.text(x, 732, 13, QUIET, "Outline");
+        page.text(x + 92, 732, 13, QUIET, "Dark");
+        page.text(x + 184, 732, 13, QUIET, "Tinted");
+        page.put(&silhouette(icon, style, 84)?, x, 742);
+        page.put(&icon.render(style, Scene::DARK, 84)?, x + 92, 742);
+        page.put(&tinted(icon, style, 84)?, x + 184, 742);
     }
     if !approved.is_empty() {
-        page.text(EDGE, 850, 13, QUIET, "Already approved, for comparison");
-        for (i, icon) in approved.iter().enumerate() {
-            let (x, y) = (EDGE + (i % per_row) as i32 * 104, 860 + (i / per_row) as i32 * 124);
+        page.text(EDGE, 866, 13, QUIET, "Already approved, for comparison");
+        for (i, (icon, style)) in approved.iter().enumerate() {
+            let (x, y) = (EDGE + (i % per_row) as i32 * 104, 876 + (i / per_row) as i32 * 124);
             page.put(&icon.render(style, Scene::FULL, 96)?, x, y);
             page.text(x + 4, y + 110, 11, QUIET, &clip(&icon.name, 15));
         }
@@ -176,17 +181,35 @@ pub fn detailed(icons: &[Icon], approved: &[Icon], style: &Style) -> Result<Pixm
 }
 
 /// Many icons at once, small, to spot the ones that do not belong.
-pub fn overview(icons: &[Icon], style: &Style) -> Result<Pixmap> {
+pub fn overview(icons: &[Item]) -> Result<Pixmap> {
     let columns = if icons.len() <= 24 { 6 } else { 10 }.min(icons.len()).max(1);
     let rows = icons.len().div_ceil(columns);
     let mut page = Page::new(EDGE + columns as i32 * 148, EDGE + rows as i32 * 150)?;
-    for (i, icon) in icons.iter().enumerate() {
+    for (i, (icon, style)) in icons.iter().enumerate() {
         let (x, y) = (EDGE + (i % columns) as i32 * 148, EDGE + (i / columns) as i32 * 150);
         page.put(&icon.render(style, Scene::FULL, 96)?, x, y);
         page.put(&icon.render(style, Scene::FULL, 32)?, x + 98, y + 60);
         page.text(x + 4, y + 114, 12, TEXT, &format!("{} {}", letter(i), clip(&icon.name, 17)));
     }
     Ok(page.done())
+}
+
+/// Up to two lines, broken between words.
+fn wrap(text: &str, length: usize) -> Vec<String> {
+    let mut first = String::new();
+    let mut words = text.split_whitespace().peekable();
+    while let Some(word) = words.next_if(|w| first.is_empty() || first.chars().count() + 1 + w.chars().count() <= length) {
+        if !first.is_empty() {
+            first.push(' ');
+        }
+        first.push_str(word);
+    }
+    let rest = words.collect::<Vec<_>>().join(" ");
+    let mut lines = vec![clip(&first, length)];
+    if !rest.is_empty() {
+        lines.push(clip(&rest, length));
+    }
+    lines
 }
 
 fn clip(text: &str, length: usize) -> String {
