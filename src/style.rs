@@ -79,7 +79,7 @@ pub struct Dark {
 }
 
 /// Names with a meaning of their own in `var(--name)`.
-const RESERVED: [&str; 2] = ["shadow", "tile"];
+const RESERVED: [&str; 4] = ["shadow", "tile", "bevel", "inset"];
 
 impl Style {
     pub fn load(path: &Path) -> Result<Style> {

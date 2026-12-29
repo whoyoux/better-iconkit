@@ -8,8 +8,8 @@ result at real sizes, and points out what is wrong until the icon holds up.
 
 <img src="assets/graphite.png" width="640" alt="Five icons in one style: two windows, a chart line, a folder, a drink can and a camera frame">
 
-**Status:** early. It works from source, there is no release yet. In the
-[first blind test](docs/BLIND-TESTS.md) it did not beat the same model without it, so the
+**Status:** early. It works from source, there is no release yet. In two
+[blind tests](docs/BLIND-TESTS.md) it did not beat the same model without it, so the
 rules are being reworked. See the
 [plan](docs/PLAN.md) and the [research behind the rules](docs/RESEARCH.md).
 

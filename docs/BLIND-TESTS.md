@@ -3,6 +3,31 @@
 The same model draws the same icons with and without the tool. The owner picks the
 better one of each pair without knowing which is which. Goal: at least 8 of 10.
 
+## 2. 2026-12-29: 4 of 10
+
+Not passed. The ideas were better this time, the drawing was not.
+
+| Per icon | Without the tool | With the tool |
+|---|---|---|
+| Shapes | 18 to 40 | 8 to 17 |
+| Gradients | 7 to 13 | 0 to 3 |
+| Colours written in the file | 22 to 38 | 0 to 2 |
+
+**Why:** the program refused own colours and effects, and the skill asked for few shapes.
+Together they took the finish out of the drawing. The effort also went into 30 sketches,
+while the other side put all of it into ten icons.
+
+**Lost** (6): parking, invoices, chess, running, recipes, translating. The other side had
+more thickness, light and true details, and a helper that says what the app does, such as
+a trail to the car.
+
+**Won** (4): sleep sounds, passwords, backup, budget. There the other side drew too much
+or something unclear: a scene in a drop, a grid of signs in a house.
+
+**Changed:** own colours, gradients, patterns and safe effects are allowed. `bevel`,
+`inset` and a backdrop are new. The skill sketches quickly and puts most of the effort
+into finishing the icon the user picked. The picture of examples now shows the winners.
+
 ## 1. 2026-12-29: 4 of 10
 
 Not passed. With ten pairs this is no better than chance.

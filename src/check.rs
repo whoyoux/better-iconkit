@@ -108,7 +108,10 @@ pub fn measure(icon: &Icon, style: &Style) -> Result<Measures> {
         let (inside, ink) = (alpha(&tile, i), alpha(&drawing, i));
         tile_area += inside;
         area += ink;
-        outside += ink * (1.0 - inside);
+        // A soft shadow may cross the edge.
+        if ink > 0.35 {
+            outside += ink * (1.0 - inside);
+        }
         if inside > 0.99 {
             lights.push(color_at(&full, i).lab().l);
         }
@@ -256,6 +259,24 @@ pub fn check(icon: &Icon, style: &Style, approved: &[(String, Measures)]) -> Res
             "many-colours",
             format!("{} main colours", m.colors),
             "Good icons mostly have 2 to 4. Give the accent to one part only.",
+        ));
+    }
+    let known: Vec<Lab> = style.roles_for(&icon.name).values().flatten().chain(&style.tile.fill).map(|c| c.lab()).collect();
+    let mut strangers: Vec<Color> = Vec::new();
+    for &color in &icon.own_colors {
+        let lab = color.lab();
+        let new = strangers.iter().all(|s| hue_distance(s.lab(), lab) > 0.05);
+        if lab.a.hypot(lab.b) > 0.05 && new && known.iter().all(|k| hue_distance(*k, lab) > 0.12) {
+            strangers.push(color);
+        }
+    }
+    // One icon alone may use any colours. In a family they set it apart.
+    if !approved.is_empty() && !strangers.is_empty() {
+        let names: Vec<_> = strangers.iter().take(4).map(Color::to_string).collect();
+        found.push(warning(
+            "new-colours",
+            format!("Colours the approved icons do not have: {}", names.join(", ")),
+            "Use the paints of the style, or add the colour to style.json if the family needs it.",
         ));
     }
     if m.small < 0.6 {
