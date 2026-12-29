@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 const TILE: &str = "M924 512L924 640.6C924 722.2 924 763 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763 924 722.2 924 640.6 924L383.4 924C301.8 924 261 924 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100 763 100 722.2 100 640.6L100 383.4C100 301.8 100 261 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261 100 301.8 100 383.4 100L640.6 100C722.2 100 763 100 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924 261 924 301.8 924 383.4Z";
 const TILE_WIDTH: f32 = 824.0;
 
-const ELEMENTS: [&str; 18] = [
+const ELEMENTS: [&str; 34] = [
     "svg",
     "g",
     "defs",
@@ -34,16 +34,45 @@ const ELEMENTS: [&str; 18] = [
     "linearGradient",
     "radialGradient",
     "stop",
+    "pattern",
+    "filter",
+    "feGaussianBlur",
+    "feDropShadow",
+    "feOffset",
+    "feFlood",
+    "feComposite",
+    "feMerge",
+    "feMergeNode",
+    "feBlend",
+    "feColorMatrix",
+    "feComponentTransfer",
+    "feFuncR",
+    "feFuncG",
+    "feFuncB",
+    "feFuncA",
 ];
-const COLOR_ATTRIBUTES: [&str; 3] = ["fill", "stroke", "stop-color"];
-const NEUTRAL: [&str; 7] = ["none", "#fff", "#ffffff", "white", "#000", "#000000", "black"];
+/// Things that are drawn only where something points to them.
+const SHARED: [&str; 7] = ["defs", "linearGradient", "radialGradient", "clipPath", "mask", "pattern", "filter"];
+const COLOR_ATTRIBUTES: [&str; 4] = ["fill", "stroke", "stop-color", "flood-color"];
+const BACKDROP: &str = "backdrop";
+
+/// Light on the upper edge and shade on the lower one, so a shape looks thick.
+const BEVEL: &str = r##"<feGaussianBlur in="SourceAlpha" stdDeviation="5" result="soft"/><feOffset in="soft" dy="8" result="lower"/><feComposite in="SourceAlpha" in2="lower" operator="out" result="top"/><feFlood flood-color="#fff" flood-opacity="0.6"/><feComposite in2="top" operator="in" result="light"/><feOffset in="soft" dy="-9" result="upper"/><feComposite in="SourceAlpha" in2="upper" operator="out" result="bottom"/><feFlood flood-color="#000" flood-opacity="0.3"/><feComposite in2="bottom" operator="in" result="shade"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="light"/></feMerge>"##;
+/// The other way round, so a shape looks cut into the one below.
+const INSET: &str = r##"<feGaussianBlur in="SourceAlpha" stdDeviation="8" result="soft"/><feOffset in="soft" dy="12" result="lower"/><feComposite in="SourceAlpha" in2="lower" operator="out" result="top"/><feFlood flood-color="#000" flood-opacity="0.5"/><feComposite in2="top" operator="in" result="shade"/><feOffset in="SourceAlpha" dy="-4" result="upper"/><feComposite in="SourceAlpha" in2="upper" operator="out" result="bottom"/><feFlood flood-color="#fff" flood-opacity="0.35"/><feComposite in2="bottom" operator="in" result="light"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="light"/></feMerge>"##;
 
 pub struct Icon {
     pub name: String,
     pub title: Option<String>,
     /// Paints the drawing uses, without -fade and -flat.
     pub paints: BTreeSet<String>,
-    /// Everything inside the `<svg>` element.
+    /// Colours written straight into the drawing.
+    pub own_colors: Vec<Color>,
+    /// Gradients, masks and other things the drawing points to.
+    shared: String,
+    /// What lies behind the drawing and belongs to the tile: `<g id="backdrop">`.
+    backdrop: String,
+    /// The drawing itself.
     body: String,
     /// Things that must be fixed before the drawing can be trusted.
     pub faults: Vec<Finding>,
@@ -83,7 +112,16 @@ impl Icon {
     }
 
     pub fn parse(name: &str, text: &str, style: &Style) -> Icon {
-        let mut icon = Icon { name: name.into(), title: None, paints: BTreeSet::new(), body: String::new(), faults: Vec::new() };
+        let mut icon = Icon {
+            name: name.into(),
+            title: None,
+            paints: BTreeSet::new(),
+            own_colors: Vec::new(),
+            shared: String::new(),
+            backdrop: String::new(),
+            body: String::new(),
+            faults: Vec::new(),
+        };
         // Document types are refused by default, so entities cannot blow up or read files.
         let doc = match Document::parse(text) {
             Ok(doc) => doc,
@@ -112,10 +150,20 @@ impl Icon {
             .map(|t| t.trim().to_string())
             .filter(|t| !t.is_empty());
         inspect(&doc, style, &style.roles_for(name), &mut icon.faults);
+        for part in root.children() {
+            let into = if SHARED.contains(&part.tag_name().name()) {
+                &mut icon.shared
+            } else if part.attribute("id") == Some(BACKDROP) {
+                &mut icon.backdrop
+            } else {
+                &mut icon.body
+            };
+            into.push_str(&text[part.range()]);
+        }
+        let attributes = || doc.descendants().flat_map(|n| n.attributes());
+        icon.own_colors = attributes().filter(|a| COLOR_ATTRIBUTES.contains(&a.name())).filter_map(|a| a.value().parse().ok()).collect();
         if let (Some(first), Some(last)) = (root.first_child(), root.last_child()) {
-            icon.body = text[first.range().start..last.range().end].to_string();
-            icon.paints = icon
-                .body
+            icon.paints = text[first.range().start..last.range().end]
                 .split("var(--")
                 .skip(1)
                 .filter_map(|t| t.split(')').next())
@@ -151,9 +199,27 @@ impl Icon {
                 s.y, s.blur, s.opacity
             );
         }
+        for (name, filter) in [("bevel", BEVEL), ("inset", INSET)] {
+            if self.paints.contains(name) {
+                let _ = write!(
+                    out,
+                    "<filter id=\"kit.{name}\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"{c}\" height=\"{c}\" color-interpolation-filters=\"sRGB\">{filter}</filter>"
+                );
+            }
+        }
         out.push_str("</defs>");
+        let shadow = scene.shadow && style.shadow.is_some();
+        let painted =
+            |part: &str| replace_vars(part, |name| Ok(resolve(name, &roles, shadow).unwrap_or_else(|| "none".into()))).unwrap_or_default();
+        out.push_str(&painted(&self.shared));
         if scene.tile {
             let _ = write!(out, "{outline} fill=\"{}\"/>", paint("kit.tile-fill", &tile));
+            if !self.backdrop.is_empty() {
+                let _ = write!(out, "<g clip-path=\"url(#kit.tile)\">{}</g>", painted(&self.backdrop));
+                if scene.theme == Theme::Dark {
+                    let _ = write!(out, "{outline} fill=\"#000\" fill-opacity=\"0.65\"/>");
+                }
+            }
             if style.tile.glow > 0.0 && scene.theme == Theme::Default {
                 let _ = write!(
                     out,
@@ -163,9 +229,7 @@ impl Icon {
             }
         }
         if scene.drawing {
-            let shadow = scene.shadow && style.shadow.is_some();
-            let _ = replace_vars(&self.body, |name| Ok(resolve(name, &roles, shadow).unwrap_or_else(|| "none".into())))
-                .map(|body| out.push_str(&body));
+            out.push_str(&painted(&self.body));
         }
         if scene.tile && style.tile.rim > 0.0 {
             // Light on the top edge, half of the line hidden by the clip.
@@ -224,6 +288,7 @@ fn resolve(name: &str, roles: &Roles, shadow: bool) -> Option<String> {
     match name {
         "shadow" => return Some(if shadow { "url(#kit.shadow)" } else { "none" }.into()),
         "tile" => return Some("url(#kit.tile)".into()),
+        "bevel" | "inset" => return Some(format!("url(#kit.{name})")),
         _ => {}
     }
     if let Some(role) = name.strip_suffix("-fade") {
@@ -258,8 +323,7 @@ fn inspect(doc: &Document, style: &Style, roles: &Roles, faults: &mut Vec<Findin
     let ids: HashSet<&str> = doc.descendants().filter_map(|n| n.attribute("id")).collect();
     let names = || {
         let mut all: Vec<_> = roles.keys().map(|k| format!("var(--{k})")).collect();
-        all.push("var(--shadow)".into());
-        all.push("var(--tile)".into());
+        all.extend(["shadow", "bevel", "inset", "tile"].map(|n| format!("var(--{n})")));
         all.join(", ")
     };
     let mut seen = HashSet::new();
@@ -273,7 +337,6 @@ fn inspect(doc: &Document, style: &Style, roles: &Roles, faults: &mut Vec<Findin
         if !ELEMENTS.contains(&tag) {
             let fix = match tag {
                 "text" | "tspan" => "Draw the letter as a path, or better, drop it.",
-                "filter" => "Use filter=\"var(--shadow)\". Other effects do not belong to the style.",
                 "style" => "Write colours as attributes, such as fill=\"var(--main)\".",
                 "image" => "Draw it as shapes.",
                 _ => "Remove it.",
@@ -283,6 +346,16 @@ fn inspect(doc: &Document, style: &Style, roles: &Roles, faults: &mut Vec<Findin
         }
         if node.parent_element().is_some() && tag == "svg" {
             report(fault("unsafe", "<svg> inside another <svg> is not allowed", "Use <g>."));
+        }
+        if tag == "filter" && node.attribute("filterUnits") != Some("userSpaceOnUse") {
+            report(fault(
+                "cut-effect",
+                "A filter without its own area is cut off around the shape",
+                format!("Add filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"{0}\" height=\"{0}\".", style.canvas),
+            ));
+        }
+        if node.attribute("id") == Some(BACKDROP) && (tag != "g" || node.parent_element() != Some(doc.root_element())) {
+            report(fault("lost-backdrop", "The backdrop is in the wrong place", "Put <g id=\"backdrop\"> directly inside <svg>."));
         }
         for attribute in node.attributes() {
             let (key, value) = (attribute.name(), attribute.value().trim());
@@ -311,12 +384,12 @@ fn inspect(doc: &Document, style: &Style, roles: &Roles, faults: &mut Vec<Findin
             if value.contains("var(") {
                 let name = reference(value, "var(--");
                 let fits = match name {
-                    Some("shadow") => key == "filter",
+                    Some("shadow" | "bevel" | "inset") => key == "filter",
                     Some("tile") => key == "clip-path",
                     Some(name) => {
                         COLOR_ATTRIBUTES.contains(&key)
                             && resolve(name, roles, true).is_some()
-                            && (key != "stop-color" || name.ends_with("-flat"))
+                            && (!matches!(key, "stop-color" | "flood-color") || name.ends_with("-flat"))
                     }
                     None => false,
                 };
@@ -332,18 +405,19 @@ fn inspect(doc: &Document, style: &Style, roles: &Roles, faults: &mut Vec<Findin
                 }
             } else if COLOR_ATTRIBUTES.contains(&key)
                 && !value.starts_with("url(")
-                && !NEUTRAL.contains(&value.to_ascii_lowercase().as_str())
+                && !matches!(value, "none" | "white" | "black")
+                && value.parse::<Color>().is_err()
             {
                 report(fault(
-                    "own-colour",
-                    format!("{key}=\"{}\" is not a colour of the style", short(value)),
-                    format!("Use {}. Black and white are allowed for light and shade.", names()),
+                    "unknown-colour",
+                    format!("{key}=\"{}\" is not a colour like #1a2b3c", short(value)),
+                    format!("Write it as #rrggbb, or use {}.", names()),
                 ));
-            } else if key == "filter" && value != "none" {
+            } else if key == "filter" && value != "none" && !value.starts_with("url(") {
                 report(fault(
-                    "own-effect",
-                    format!("filter=\"{}\" is not part of the style", short(value)),
-                    "Use filter=\"var(--shadow)\" or no filter.",
+                    "unknown-effect",
+                    format!("filter=\"{}\" may not work everywhere", short(value)),
+                    "Write it as a <filter> and point to it with url(#its-id).",
                 ));
             }
         }
@@ -355,7 +429,6 @@ fn inspect(doc: &Document, style: &Style, roles: &Roles, faults: &mut Vec<Findin
             ));
         }
     }
-    let _ = style;
 }
 
 fn short(value: &str) -> String {

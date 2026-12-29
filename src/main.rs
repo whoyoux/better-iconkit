@@ -206,10 +206,13 @@ fn show(kit: &Kit) -> Result<bool> {
     }
     println!("  Add -fade for a paint that fades out downwards, -flat for its first colour without a gradient.");
     println!("  Need another colour? Add a name to \"colors\" in {}, then use var(--that-name).", shown(&kit.root.join("style.json")));
-    println!("  For light and shade use #fff and #000 with fill-opacity, or your own gradient of #fff, #000 and var(--name-flat).");
+    println!("  Your own colours, gradients, patterns and filters are fine too. In a family, prefer the paints above.");
     if s.shadow.is_some() {
         println!("  filter=\"var(--shadow)\" lifts a shape off the one behind it.");
     }
+    println!("  filter=\"var(--bevel)\" makes a shape look thick: light on its upper edge, shade on the lower one.");
+    println!("  filter=\"var(--inset)\" makes it look cut into what is below.");
+    println!("  <g id=\"backdrop\"> directly inside <svg> holds what covers the background, such as a cloth or a board.");
     println!("  clip-path=\"var(--tile)\" lets a shape run off the edge.");
     if s.gap > 0.0 {
         println!("  Where one shape covers another, cut a gap of {} with a mask, or use the shadow.", s.gap);

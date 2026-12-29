@@ -76,7 +76,16 @@ fn bad_drawings_are_caught() {
         ("css", "<rect width=\"9\" height=\"9\" style=\"fill:red\"/>", "unsafe", 1),
         ("dangling", "<rect width=\"9\" height=\"9\" fill=\"url(#gone)\"/>", "unsafe", 1),
         ("broken", "<rect", "broken-svg", 1),
-        ("colour", "<rect x=\"300\" y=\"300\" width=\"400\" height=\"400\" fill=\"#123456\"/>", "own-colour", 1),
+        ("colour", "<rect x=\"300\" y=\"300\" width=\"400\" height=\"400\" fill=\"nice blue\"/>", "unknown-colour", 1),
+        ("effect", "<rect x=\"300\" y=\"300\" width=\"400\" height=\"400\" filter=\"blur(9px)\"/>", "unknown-effect", 1),
+        (
+            "cut",
+            "<filter id=\"f\"><feGaussianBlur stdDeviation=\"9\"/></filter><rect width=\"9\" height=\"9\" filter=\"url(#f)\"/>",
+            "cut-effect",
+            1,
+        ),
+        ("picture", "<filter id=\"f\"><feImage href=\"#a\"/></filter>", "unsafe", 1),
+        ("deep", "<g><g id=\"backdrop\"/></g>", "lost-backdrop", 1),
         ("name", "<rect x=\"300\" y=\"300\" width=\"400\" height=\"400\" fill=\"var(--gold)\"/>", "unknown-name", 1),
         ("line", "<path d=\"M200 500H800\" stroke=\"var(--main)\" stroke-width=\"90\"/>", "vanishing-line", 1),
         ("empty", "<title>Nothing</title>", "empty", 1),
@@ -122,6 +131,42 @@ fn icons_from_two_folders_keep_their_own_styles() {
     let picture = Pixmap::load_png(&out).unwrap();
     let has = |r, g, b| picture.pixels().iter().any(|p| (p.red(), p.green(), p.blue()) == (r, g, b));
     assert!(has(0x33, 0x22, 0x00), "the second icon lost its own colour");
+}
+
+#[test]
+fn a_drawing_may_bring_its_own_colours_effects_and_backdrop() {
+    let folder = fresh("own", "object", "#3d4046");
+    let inside = r##"<title>Plate on a cloth</title>
+        <defs><radialGradient id="p"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c8d4e0"/></radialGradient>
+        <filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feDropShadow dy="9" stdDeviation="12" flood-color="#401000"/></filter></defs>
+        <g id="backdrop"><rect width="1024" height="1024" fill="#aa2211"/></g>
+        <g filter="url(#f)"><circle cx="512" cy="512" r="280" fill="url(#p)" filter="var(--bevel)"/></g>
+        <circle cx="512" cy="512" r="170" fill="#e0e8f0" filter="var(--inset)"/>"##;
+    let path = sketch(&folder, "plate", inside);
+    let run = kit(&["check", &path]);
+    assert!(run.text.contains("no technical faults"), "{}", run.text);
+    let color_at = |theme: &str, x: u32, y: u32| {
+        let out = folder.join(format!("{theme}.png"));
+        let run = kit(&["render", &path, "--theme", theme, "--size", "256", "--out", out.to_str().unwrap()]);
+        assert_eq!(run.code, 0, "{}", run.text);
+        let p = Pixmap::load_png(&out).unwrap().pixel(x, y).unwrap();
+        (p.red(), p.green(), p.blue(), p.alpha())
+    };
+    let cloth = color_at("default", 40, 200);
+    assert!(cloth.0 > 150 && cloth.2 < 60, "the backdrop is missing: {cloth:?}");
+    assert_eq!(color_at("default", 4, 4).3, 0, "the backdrop leaves the tile");
+    assert!(color_at("dark", 40, 200).0 < 90, "the backdrop stays bright in the dark theme");
+    assert!(color_at("default", 128, 128).0 > 200);
+}
+
+#[test]
+fn a_new_colour_is_noticed_only_in_a_family() {
+    let folder = fresh("family-colour", "object", "#3d4046");
+    let green = sketch(&folder, "green", &BOX.replace("var(--main)", "#22cc66"));
+    assert!(!kit(&["check", &green]).text.contains("#22cc66"));
+    let first = sketch(&folder, "first", BOX);
+    assert_eq!(kit(&["approve", &first, "--as", "first"]).code, 0);
+    assert!(kit(&["check", &green]).text.contains("#22cc66"));
 }
 
 #[test]
