@@ -32,6 +32,7 @@ agent, such as `~/.claude/skills`, and ask for an icon.
 | `check` | Lists what must be fixed and what to think about |
 | `approve` | Saves the sketch the user picked |
 | `render` | Saves one PNG or SVG |
+| `export` | Saves every file an app or a website needs: `.icon` for iPhone, iPad and Mac with all themes, `.icns`, `.ico`, favicons, Android |
 
 ## What it will not do
 

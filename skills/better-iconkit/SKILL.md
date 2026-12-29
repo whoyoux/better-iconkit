@@ -150,12 +150,20 @@ reason you can tell the user. Then show the user the finished icon, and when the
 
 ```
 better-iconkit approve icon-kit/sketches/<app>-b.svg --as <app>
-better-iconkit render icon-kit/icons/<app>.svg --out <app>.png
+better-iconkit export icon-kit/icons/<app>.svg --out <folder> --for apple,web
 ```
 
-`render` also writes `.svg`, other sizes with `--size`, and `--theme dark` or `tinted`.
-The empty border around the tile is what macOS expects. For a picture without it set
-`tile.size` to 1. The dark theme is a guess. If it looks wrong, set it in `style.json`:
+`export` writes what the platform needs: `apple` (an `AppIcon.icon` for Xcode 26 and newer,
+with every theme), `mac` (`.icns`), `windows` (`.ico`), `web` (favicons, touch icon,
+manifest) and `android`. Without `--for` it writes all five. Put the files where the project
+expects them and ask before replacing an icon that is already there. For a single picture
+use `render <icon> --out <app>.png`, with `--size` and `--theme dark` or `tinted`.
+
+On iPhone and Mac every shape with `filter="var(--shadow)"` directly inside `<svg>` floats
+on its own layer, up to three. The clear and tinted looks only keep light and dark, so the
+main thing must differ from its details in brightness, not only in colour. The preview shows
+this as "Tinted". Draw a shadow on the ground nearly black and put it in the backdrop, or it
+turns into a glow on dark tiles. The dark theme is a guess. If it looks wrong, set it in `style.json`:
 `"dark": {"tile": ["#1c2b27", "#0b1412"], "colors": {"main": ["#f2f2f2"]}}`.
 
 ## A family or a long list
@@ -163,7 +171,7 @@ The empty border around the tile is what macOS expects. For a picture without it
 - All icons share one `style.json`. To change them all, change that file. Give one icon
   its own colour in `overrides`. Ask before changing a style that has approved icons.
 - Finish the first three icons, get them approved, then do the rest to match, with the same
-  light, thickness and amount of detail. Bring back
-  single icons only when you are not sure about them.
+  light, thickness and amount of detail. Bring back single icons only when you are not sure
+  about them.
 - With more than four icons `preview` shows them all at once, small. Look for the one
   that is heavier, emptier or busier than the others, and fix that one.

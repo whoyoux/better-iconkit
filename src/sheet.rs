@@ -106,16 +106,44 @@ fn silhouette(icon: &Icon, style: &Style, size: u32) -> Result<Pixmap> {
     Ok(recolor(&icon.render(style, Scene::DRAWING, size)?, |c| tiny_skia::ColorU8::from_rgba(12, 13, 16, c.alpha())))
 }
 
+fn lightness(c: tiny_skia::ColorU8) -> f32 {
+    Color(c.red(), c.green(), c.blue()).lab().l
+}
+
+/// How light a colour is within a whole drawing, with its lightest part as 1. The clear looks of iOS draw everything
+/// between the grey of the tile and white, so a drawing that is mostly bright gets more contrast. A dark one keeps
+/// its light.
+pub fn relative_light(whole: &Pixmap) -> impl Fn(tiny_skia::ColorU8) -> f32 + use<> {
+    let solid: Vec<f32> = whole.pixels().iter().filter(|p| p.alpha() > 200).map(|p| lightness(p.demultiply())).collect();
+    let brightest = solid.iter().copied().fold(0.2, f32::max);
+    let average = solid.iter().sum::<f32>() / solid.len().max(1) as f32 / brightest;
+    let contrast = (0.7f32.ln() / average.clamp(0.01, 0.99).ln()).clamp(1.0, 1.6);
+    move |c| (lightness(c) / brightest).min(1.0).powf(contrast)
+}
+
+/// Only light and dark, for looks where the system picks the colour. `light` comes from the whole drawing, so that
+/// its layers stay as different as they were.
+pub fn mono(layer: &Pixmap, light: impl Fn(tiny_skia::ColorU8) -> f32) -> Pixmap {
+    recolor(layer, |c| {
+        let v = (255.0 * light(c)) as u8;
+        tiny_skia::ColorU8::from_rgba(v, v, v, c.alpha())
+    })
+}
+
+/// White that is thinner where the drawing is darker, for systems that only look at how solid a pixel is.
+pub fn stencil(drawing: &Pixmap) -> Pixmap {
+    let light = relative_light(drawing);
+    recolor(drawing, |c| tiny_skia::ColorU8::from_rgba(255, 255, 255, (f32::from(c.alpha()) * light(c)) as u8))
+}
+
 /// Close to what iOS does with a tint: only light and dark are left, in one colour on a dark tile.
 pub fn tinted(icon: &Icon, style: &Style, size: u32) -> Result<Pixmap> {
     let tile = icon.render(style, Scene::TILE, size)?;
     let drawing = icon.render(style, Scene { theme: Scene::DARK.theme, ..Scene::DRAWING }, size)?;
-    let light = |c: tiny_skia::ColorU8| Color(c.red(), c.green(), c.blue()).lab().l;
-    let brightest = drawing.pixels().iter().filter(|p| p.alpha() > 200).map(|p| light(p.demultiply())).fold(0.2, f32::max);
     let mut out = recolor(&tile, |c| tiny_skia::ColorU8::from_rgba(20, 21, 24, c.alpha()));
+    let light = relative_light(&drawing);
     let layer = recolor(&drawing, |c| {
-        let l = (light(c) / brightest).min(1.0);
-        let part = |v: u8| (f32::from(v) * l) as u8;
+        let part = |v: u8| (f32::from(v) * light(c)) as u8;
         tiny_skia::ColorU8::from_rgba(part(TINT.0), part(TINT.1), part(TINT.2), c.alpha())
     });
     out.draw_pixmap(0, 0, layer.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
